@@ -339,6 +339,20 @@ The intro was reported as never playing. It is the site's opening statement, so 
 
 ---
 
+# 2026-11-28
+
+## Decision
+
+The homepage no longer opens with the Intro sequence. Its opening is a 3D hero, the Rose Knight bust with the word "Portfolio" behind it, as the first section of the page: Hero → Selected Works → About → Explore by Category. The Intro's frames (the two photographs, the name and the three statements) are retired with it; the decisions above about when the Intro plays no longer apply.
+
+The hero's lettering is Cattedrale, drawn into the 3D scene on the homepage only (see 12_TYPOGRAPHY.md).
+
+### Reason
+
+Requested, with the hero supplied as a working page. An interactive object the visitor can turn is the opening statement now, and it does not have to be sat through or skipped: the page scrolls on from it.
+
+---
+
 # Future Entries
 
 Record only meaningful decisions.

@@ -641,6 +641,28 @@ The swipe strip showed one deck at a time; the rows show the set cleanly on a ph
 
 ---
 
+# 2026-11-28
+
+## Phase 2 — Homepage: the Rose Knight hero replaces the Intro
+
+### Changes
+
+- The homepage opens on a 3D hero instead of the Intro sequence: the Rose Knight bust in polished steel on black, crowned with roses and tagged with graffiti, the word "Portfolio" in red blackletter behind it. It is a port of the supplied hero page (its studio light and the model's own materials): the same soft-box studio for the steel to reflect, key light, red rim, ambient-occlusion pass and filmic tone curve, the same framing, film grain and vignette.
+- It is a section of the page, the first snap stop, not an overlay: the lights come up as the model arrives while it turns into its three-quarter pose, it sways a little and leans after the pointer, drag spins it and double-click puts it back. There is no zoom: the wheel and vertical swipes scroll the page on to Selected Work. On a phone the camera steps back and looks from lower so the head, crown and word fill the tall frame.
+- The supplied page's placeholder text and test buttons (light, finish, steel, bump) are not carried over; a "Scroll" cue and a "Drag to spin" hint are the only interface.
+- scripts/build-home-hero-assets.mjs re-packs the model for the site (Draco to meshopt, lossless WebP maps, nothing simplified; 2.4 MB). It starts downloading with the page. The scene draws only while the hero is on screen, and phones get a lighter picture (lower pixel ratio, smaller shadow map).
+- Removed: the Intro sequence (its component, its two photographs and its first-paint cover).
+
+### Reason
+
+Requested: the supplied hero takes the place of the homepage's opening animation.
+
+### Status
+
+✅ Complete
+
+---
+
 # Future Entries
 
 ## 2026-10-07 — About teaser refinement

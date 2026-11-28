@@ -10,7 +10,9 @@ Consistency is preferred over variety.
 
 ---
 
-# INTRO
+# HOME HERO
+
+(Replaced the INTRO sequence on 2026-11-28.)
 
 Purpose
 
@@ -18,11 +20,10 @@ Create an emotional first impression.
 
 Rules
 
-• Full screen
-• Cinematic
-• Plays once each time the homepage is opened (a visit, a reload); not again when returning to it from inside the site
-• Smooth transition into homepage
-• No skip button unless accessibility requires it
+• Full screen, the homepage's first section
+• One 3D object (the Rose Knight) on black, one word behind it
+• The visitor can turn it; the page scrolls on from it (no zoom, nothing to skip)
+• Draws only while it is on screen
 
 ---
 

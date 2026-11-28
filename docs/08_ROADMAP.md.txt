@@ -29,7 +29,7 @@ Status: Complete
 # Phase 2 — Homepage
 
 - [x] Build homepage framework (Next.js App Router, scroll-snapped sections)
-- [x] Intro sequence (approved 2026-07-16; blue-sky finale and "Chris Stevens" name frame 2026-10-05)
+- [x] Intro sequence (approved 2026-07-16; blue-sky finale and "Chris Stevens" name frame 2026-10-05) — replaced 2026-11-28 by the Rose Knight 3D hero, the homepage's first section
 - [x] Selected Works (chapter card + endless carousel of the five curated projects, 2026-10-02)
 - [x] Explore by Category (2x2 chapter covers, 3:4 tiles with names always shown, 2026-10-05)
 - [x] About — a little black book (2026-11-11): the homepage stop between Selected Works and Explore by Category is the closed book on the dark paper, opened with a click and paged through with real page turns; /about is the same book, already open. Replaces the photo deck and portrait video (2026-10-07) and the five full-screen boards.

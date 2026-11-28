@@ -6,7 +6,7 @@ import "./globals.css";
 
 /**
  * 12_TYPOGRAPHY.md — three site-wide fonts, each with one job. Do not
- * substitute. (Two page-scoped faces load where they are used: Anton for the
+ * substitute. (Page-scoped faces load where they are used: Cattedrale for the homepage hero's word, Anton for the
  * Apparel name tag and the Contact title, Inter for the Contact page.) next/font preloads every file
  * listed here on every page, so list only the styles the site uses — no
  * italics are used anywhere, so the Integral CF obliques aren't loaded.
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   // every page names itself: "<page> | Kristijan Stevkovski"
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  // the share image is src/app/opengraph-image.jpg (the Intro's opening photo)
+  // the share image is src/app/opengraph-image.jpg (the opening photograph of the former Intro)
   openGraph: { type: "website", siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION },
   twitter: { card: "summary_large_image" },
 };

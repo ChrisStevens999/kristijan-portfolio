@@ -82,6 +82,19 @@ Not for headings or long copy elsewhere.
 
 ---
 
+# Cattedrale
+
+Blackletter display face for the homepage hero's one word ("Portfolio"),
+added 2026-11-28 with the supplied hero. Loaded on the homepage only and
+drawn into the 3D scene, behind the knight, as part of the artwork.
+
+The file is the face's demo cut: check its licence covers a published site
+before relying on it, or swap in the licensed cut (same file name).
+
+Not for anything else.
+
+---
+
 # Rules
 
 Typography should remain HTML.
