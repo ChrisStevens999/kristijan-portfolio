@@ -73,7 +73,7 @@ export function HomeHero() {
         <button
           type="button"
           onClick={onwards}
-          className="cursor-pointer hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-off-white focus-visible:outline-solid"
+          className="cursor-pointer uppercase hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-off-white focus-visible:outline-solid"
         >
           Scroll <span aria-hidden>↓</span>
         </button>
