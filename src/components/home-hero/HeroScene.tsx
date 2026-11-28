@@ -16,10 +16,11 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
  * hero page (its "studio" light, the model's own materials) into the site:
  * the same studio of soft boxes for the steel to reflect, the same key
  * light, red rim, ambient-occlusion pass and filmic tone curve, the same
- * framing and motion.
+ * motion. Unlike the supplied page's three-quarter pose, the knight rests
+ * facing the viewer square on, its helmet on the screen's centre line.
  *
- * Motion: the lights come up as the model arrives while it turns into its
- * three-quarter pose; then it sways a little and leans after the pointer.
+ * Motion: the lights come up as the model arrives while it turns to face
+ * the viewer; then it sways a little and leans after the pointer.
  * Drag spins it (it coasts when let go), double-click puts it back. The
  * wheel is the page's: there is no zoom, and on a touch screen a vertical
  * swipe scrolls the page while a sideways one spins the knight.
@@ -41,8 +42,10 @@ const FULL_VIEW_ASPECT = 0.78;
 /** the bust stands this tall on stage and is dropped so the shoulders run off the bottom of the frame */
 const STAGE_HEIGHT = 3.6;
 const DROP = -0.72;
-/** the resting three-quarter turn */
-const TURN = THREE.MathUtils.degToRad(-38);
+/** the resting turn: none, the knight faces the viewer square on */
+const TURN = 0;
+/** the middle of the model's bounding box is not the head's (the crown's spikes reach further on one side): moved across by this much so the helmet's ridge stands on the turning axis, the screen's centre line */
+const HEAD_TO_AXIS = 0.14;
 const TITLE_Z = -2.4;
 const TITLE_NAME = "hero-title";
 /** seconds for the lights to come up */
@@ -91,6 +94,7 @@ function loadKnight(anisotropy: number) {
       const k = STAGE_HEIGHT / size.y;
       model.scale.setScalar(k);
       model.position.copy(centre).multiplyScalar(-k);
+      model.position.x += HEAD_TO_AXIS;
       model.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
