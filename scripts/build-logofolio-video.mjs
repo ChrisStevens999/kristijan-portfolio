@@ -1,9 +1,11 @@
 /**
- * Builds a brand's logofolio film from its stills: ten frames cut quickly
+ * Builds a brand's logofolio film from its stills: nine frames cut quickly
  * together in the order of the brand's sequence-preview.webp, the way the
  * supplied reference clip is cut — hard cuts, no dissolves, no drift, no
- * fades. Every still is up for 8 frames and the two logo frames for 13,
- * which is 90 frames: exactly 3 s at 30 fps, looping cleanly.
+ * fades. Every still is up for 8 frames and the opening logo for 13, which
+ * is 77 frames (2.57 s at 30 fps), looping cleanly. (The closing logo
+ * frame was dropped on request; the film opens on the logo and loops back
+ * to it.)
  *
  *  - public/<brand>/<brand>-animation.mp4        — H.264 1920x1080 30 fps, faststart
  *  - public/<brand>/<brand>-animation-poster.webp — the first still
@@ -32,7 +34,7 @@ const W = 1920, H = 1080;
 
 // Default cut: hard cuts, counted in frames.
 const STILL_FRAMES = 8;
-const LOGO_FRAMES = 13; // 8 x 8 + 2 x 13 = 90 frames = 3 s
+const LOGO_FRAMES = 13; // 8 x 8 + 13 = 77 frames ≈ 2.57 s
 
 // --dissolve cut, in seconds.
 const FADE = 0.3;       // dissolve length
@@ -40,7 +42,7 @@ const HOLD = 0.7;       // on-screen time per still
 const LOGO_HOLD = 1.1;  // the logo frames linger a little longer
 const ZOOM = 0.04;      // 4% drift over a still's hold
 
-// A `true` second element marks the two logo frames, which hold longer in both cuts.
+// A `true` second element marks the logo frame, which holds longer in both cuts.
 const BRANDS = {
   mono: {
     src: "assets/projects/mono",
@@ -55,7 +57,6 @@ const BRANDS = {
       ["07-jar-aloe.webp"],
       ["08-glitch-bottle.webp"],
       ["09-portrait.webp"],
-      ["10-logo-white.png", true],
     ],
   },
   boyzclub: {
@@ -71,7 +72,6 @@ const BRANDS = {
       ["07-balaclava.webp"],
       ["08-glasses.webp"],
       ["09-statue.webp"],
-      ["10-logo-black.png", true],
     ],
   },
   rc: {
@@ -87,7 +87,6 @@ const BRANDS = {
       ["07-controller.webp"],
       ["08-excavator-black.png"],
       ["09-loader.webp"],
-      ["10-logo-black.png", true],
     ],
   },
   lxix: {
@@ -103,7 +102,6 @@ const BRANDS = {
       ["07-cuff-watch.webp"],
       ["08-newspaper-type.webp"],
       ["09-hands-visor.webp"],
-      ["10-logo-white.png", true],
     ],
   },
   warrior: {
@@ -119,7 +117,6 @@ const BRANDS = {
       ["07-sniper-back.webp"],
       ["08-truck-trio.webp"],
       ["09-masked-grass.webp"],
-      ["10-logo-black.png", true],
     ],
   },
 };

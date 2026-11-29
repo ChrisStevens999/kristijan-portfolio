@@ -23,6 +23,6 @@ export const logofolioBrands: LogofolioBrand[] = [
   film: {
     src: `/${brand.id}/${brand.id}-animation.mp4`,
     poster: `/${brand.id}/${brand.id}-animation-poster.webp`,
-    alt: `${brand.title} logo, then ten brand stills in quick hard cuts`,
+    alt: `${brand.title} logo, then eight brand stills in quick hard cuts`,
   },
 }));
