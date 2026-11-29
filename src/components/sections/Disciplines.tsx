@@ -1,7 +1,7 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
-import { useLayoutEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
+import { useLayoutEffect, useRef } from "react";
 
 import { neueHaasDisplay } from "@/components/home-hero/fonts";
 
@@ -17,8 +17,8 @@ import { neueHaasDisplay } from "@/components/home-hero/fonts";
  * out at one edge as it comes back in at the other. Its copies are a
  * screen's width apart, so each line is seen once, as in the design. They
  * start from the design's composition (lines set alternately from the left
- * and right edges) and run on from there. Asked for less motion, the lines stand
- * still in that composition.
+ * and right edges) and run on from there. The lines always run (on request,
+ * also where the device asks for less motion).
  *
  * Measured from the 2000 × 1125 design and set in units of --u (1vw on a
  * wide screen, so it scales with the window as the design does; larger on
@@ -44,59 +44,92 @@ const GAP_EM = 1;
 const SPEED = 6;
 
 /**
- * One line as a marquee. The strip is set once it can be measured: each
- * copy is followed by the rest of a screen's width (so one copy is seen at a
- * time), its length sets the duration (so every line runs at SPEED), and
- * the start is offset so that, at the moment it starts, a copy stands
- * exactly where the design sets the line.
+ * One line as a marquee: a strip of identical copies, moved by half its
+ * length and round again, forever (the end of each pass is the start of the
+ * next). Each copy is followed by the rest of a screen's width, so one copy
+ * is seen at a time; the strip's length sets the duration, so every line
+ * runs at SPEED.
+ *
+ * The strip is measured once its letters are in, and again whenever the
+ * page or the letters change size (a resize, a turn of the phone, the font
+ * arriving late). The first time, it starts with a copy exactly where the
+ * design sets the line; after that it carries on from where it had got to,
+ * never restarting.
  */
 function MarqueeLine({ text, side, inset, index }: { text: string; side: "left" | "right"; inset: number; index: number }) {
   const strip = useRef<HTMLDivElement>(null);
-  const [fitted, setFitted] = useState<{ gap: number; animation: string } | null>(null);
 
   useLayoutEffect(() => {
     const el = strip.current;
     const row = el?.parentElement;
     if (!el || !row) return;
+    const copies = Array.from(el.children) as HTMLElement[];
+    // the first line runs right, the next left, and so on
+    const rightwards = index % 2 === 0;
+    const frames = rightwards
+      ? [{ transform: "translateX(-50%)" }, { transform: "translateX(0)" }]
+      : [{ transform: "translateX(0)" }, { transform: "translateX(-50%)" }];
+    let run: Animation | null = null;
+    let measured = "";
+
     const fit = () => {
-      const copy = el.firstElementChild as HTMLElement | null;
+      const copy = copies[0];
       if (!copy) return;
       const style = getComputedStyle(copy);
-      const word = copy.getBoundingClientRect().width - parseFloat(style.paddingRight);
       const em = parseFloat(style.fontSize);
-      const u = em / TYPE;
+      // the word alone: the copy less its space
+      const word = copy.getBoundingClientRect().width - parseFloat(style.paddingRight);
       const width = row.clientWidth;
+      if (!(em > 0 && word > 0 && width > 0)) return;
+      // nothing that matters has changed: leave it running
+      const size = `${word.toFixed(1)}|${width}|${em}`;
+      if (size === measured) return;
+      measured = size;
+
+      const u = em / TYPE;
       // one copy and its space: a screen's width
       const item = Math.max(word + GAP_EM * em, width);
-      // where the design puts the line's first letter
-      const at = side === "left" ? inset * u : width - inset * u - word;
-      // the strip's offset that puts a copy there, within one copy's length behind the start
-      const offset = at - item * Math.ceil(at / item);
-      const duration = (2 * item) / (SPEED * u);
-      // the first line runs right, the next left, and so on; the strip runs over two copies' length: leftwards from 0, rightwards from −2 copies
-      const rightwards = index % 2 === 0;
-      const progress = rightwards ? 1 + offset / (2 * item) : -offset / (2 * item);
-      const name = rightwards ? "marquee-right" : "marquee-left";
-      setFitted({ gap: item - word, animation: `${name} ${duration.toFixed(3)}s linear ${(-progress * duration).toFixed(3)}s infinite` });
+      for (const c of copies) c.style.paddingRight = `${item - word}px`;
+      const duration = ((2 * item) / (SPEED * u)) * 1000;
+
+      // how far through a pass to start
+      let progress: number;
+      if (run) {
+        // re-measured: carry on from the same point
+        const timing = run.effect?.getTiming().duration;
+        progress = typeof timing === "number" && timing > 0 ? (Number(run.currentTime ?? 0) / timing) % 1 : 0;
+        run.cancel();
+      } else {
+        // the first time: a copy where the design puts the line's first letter
+        const at = side === "left" ? inset * u : width - inset * u - word;
+        // the strip's offset that puts a copy there, within one copy's length behind the start
+        const offset = at - item * Math.ceil(at / item);
+        progress = (rightwards ? 1 + offset / (2 * item) : -offset / (2 * item)) % 1;
+      }
+      run = el.animate(frames, { duration, iterations: Infinity, easing: "linear" });
+      run.currentTime = progress * duration;
+      el.style.visibility = "visible";
     };
+
     fit();
+    // the page's width, and the letters' (they change size when the font comes in)
     const watch = new ResizeObserver(fit);
     watch.observe(row);
-    return () => watch.disconnect();
+    watch.observe(copies[0]);
+    document.fonts?.ready.then(fit);
+    return () => {
+      watch.disconnect();
+      run?.cancel();
+    };
   }, [side, inset, index]);
 
   return (
     <li className="relative w-full overflow-hidden">
       <span className="sr-only">{text}</span>
-      <div
-        ref={strip}
-        aria-hidden
-        className="flex w-max will-change-transform"
-        // hidden until its timing is set, so it never shows from the wrong place
-        style={fitted ? { animation: fitted.animation } : { visibility: "hidden" }}
-      >
+      {/* hidden until its timing is set, so it never shows from the wrong place */}
+      <div ref={strip} aria-hidden className="flex w-max will-change-transform" style={{ visibility: "hidden" }}>
         {Array.from({ length: COPIES }, (_, i) => (
-          <span key={i} style={{ paddingRight: fitted ? `${fitted.gap}px` : `${GAP_EM}em` }}>
+          <span key={i} style={{ paddingRight: `${GAP_EM}em` }}>
             {text}
           </span>
         ))}
@@ -106,7 +139,6 @@ function MarqueeLine({ text, side, inset, index }: { text: string; side: "left" 
 }
 
 export function Disciplines() {
-  const reducedMotion = Boolean(useReducedMotion());
   return (
     <div
       aria-label="Disciplines"
@@ -116,24 +148,14 @@ export function Disciplines() {
       {/* the lines: 5.068u type, 5.525u apart; the last baseline 7.8u above the foot */}
       <motion.ul
         className="font-accent absolute inset-x-0 bottom-[calc(var(--u)*7.216)] flex flex-col text-[calc(var(--u)*5.068)] leading-[calc(var(--u)*5.525)] font-medium whitespace-nowrap text-[#fc2d2d] uppercase max-[720px]:bottom-[calc(var(--u)*7.216+14svh)]"
-        initial={reducedMotion ? false : { opacity: 0 }}
+        initial={{ opacity: 0 }}
         whileInView={{ opacity: 1 }}
         viewport={{ once: true, amount: 0.4 }}
         transition={{ duration: 0.9, ease: "easeOut" }}
       >
-        {LINES.map((line, i) =>
-          reducedMotion ? (
-            <li
-              key={line.text}
-              className={line.side === "left" ? "self-start" : "self-end"}
-              style={line.side === "left" ? { marginLeft: `calc(var(--u) * ${line.inset})` } : { marginRight: `calc(var(--u) * ${line.inset})` }}
-            >
-              {line.text}
-            </li>
-          ) : (
-            <MarqueeLine key={line.text} text={line.text} side={line.side} inset={line.inset} index={i} />
-          ),
-        )}
+        {LINES.map((line, i) => (
+          <MarqueeLine key={line.text} text={line.text} side={line.side} inset={line.inset} index={i} />
+        ))}
       </motion.ul>
       <p
         className={`${neueHaasDisplay.className} absolute inset-x-0 bottom-[calc(var(--u)*1.522)] text-center text-[max(8px,calc(var(--u)*1.2025))] leading-none font-medium text-white max-[720px]:bottom-[calc(var(--u)*1.522+14svh)]`}

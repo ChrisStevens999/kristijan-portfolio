@@ -90,25 +90,6 @@ html:has(main[data-scroll-snap]) {
   }
 }
 
-/* Endless marquee (Disciplines): a strip of two identical halves, moved by
-   one half, so the end of each pass is the start of the next. */
-@keyframes marquee-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-@keyframes marquee-right {
-  from {
-    transform: translateX(-50%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
 body {
   background: var(--color-black);
   color: var(--color-off-white);
