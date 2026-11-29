@@ -127,7 +127,7 @@ export const projects: Project[] = [
     category: "brand-direction",
     summary: "Five brand identities, each logo set in motion.",
     introduction:
-      "Five logos — BoyzClub, mono, RC, LXIX and WARRIOR — each shown still, then cut into a three-second film of the brand around it.",
+      "Five logos — BoyzClub, mono, RC, LXIX and WARRIOR — each shown still, then cut into a short film of the brand around it.",
     services: ["Brand Identity", "Logo Design", "Motion"],
     // Provisional: no cover was supplied for the listing, so the BoyzClub
     // logo still (the first brand on the reference board) stands in until
