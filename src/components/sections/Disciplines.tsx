@@ -5,7 +5,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { neueHaasDisplay } from "@/components/home-hero/fonts";
 
 /**
- * The screen after the hero, from the supplied design: what the work is,
+ * The screen after the hero, from the supplied design (on pure black, not
+ * the site's #080808, as the design is): what the work is,
  * five lines in red set alternately from the left and right edges, low on
  * a black page, and a line of white at the foot. The top of the page is
  * left empty: the hero's knight runs down into it (see HomeHero's bleed).
@@ -31,7 +32,7 @@ export function Disciplines() {
     <div
       aria-label="Disciplines"
       role="group"
-      className="relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-black [--u:1.6vw] min-[721px]:[--u:1vw]"
+      className="relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-[#000] [--u:1.6vw] min-[721px]:[--u:1vw]"
     >
       {/* the lines: 5.068u type (75 px caps on the 2000 px design), 5.525u apart; the last baseline 7.8u above the foot */}
       <ul className="font-accent absolute inset-x-0 bottom-[calc(var(--u)*7.216)] flex flex-col text-[calc(var(--u)*5.068)] leading-[calc(var(--u)*5.525)] font-medium whitespace-nowrap text-[#fc2d2d] uppercase max-[720px]:bottom-[calc(var(--u)*7.216+14svh)]">

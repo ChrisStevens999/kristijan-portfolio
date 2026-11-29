@@ -19,9 +19,9 @@ const TITLE = "PORTFOLIO";
 const RED = "#fc2d2d";
 /** how far the knight runs on into the next screen, as a share of the hero's height (it fades out over that distance) */
 const BLEED = 0.4;
-/** how the plastic texture darkens towards the foot of the hero: untouched to 42%, from 85% the site's black (#080808, the next screen's) */
+/** how the plastic texture darkens towards the foot of the hero: untouched to 42%, from 85% pure black, as the next screen is */
 const DARKEN =
-  "linear-gradient(to bottom, transparent 42%, rgba(8,8,8,0.07) 45%, rgba(8,8,8,0.18) 50%, rgba(8,8,8,0.34) 55%, rgba(8,8,8,0.47) 60%, rgba(8,8,8,0.67) 65%, rgba(8,8,8,0.77) 70%, rgba(8,8,8,0.88) 75%, rgba(8,8,8,0.97) 80%, #080808 85%)";
+  "linear-gradient(to bottom, transparent 42%, rgba(0,0,0,0.07) 45%, rgba(0,0,0,0.18) 50%, rgba(0,0,0,0.34) 55%, rgba(0,0,0,0.47) 60%, rgba(0,0,0,0.67) 65%, rgba(0,0,0,0.77) 70%, rgba(0,0,0,0.88) 75%, rgba(0,0,0,0.97) 80%, #000 85%)";
 
 /**
  * The homepage's opening, from the supplied design (rose-knight-portfolio.zip):
