@@ -28,8 +28,9 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
  *    key, a red rim from behind, and the word itself as a red area light
  *    facing the figure; ambient occlusion and a filmic tone curve.
  *
- * Motion: the lights come up as the model arrives while it turns to face
- * the viewer; then it sways a little and leans after the pointer, the word
+ * Motion: when the loading screen goes, a beat of dark, then the word
+ * flickers on like a neon sign (its red light flashing on the knight), then
+ * the knight's lights come up while it turns to face the viewer; then it sways a little and leans after the pointer, the word
  * drifting the other way. Drag spins it (it coasts when let go),
  * double-click puts it back. Unlike the supplied page there is no wheel
  * zoom: the wheel scrolls the page, and on a touch screen a vertical swipe
@@ -66,6 +67,30 @@ const TURN = 0;
 const TITLE_Z = -2.4;
 /** seconds for the lights to come up */
 const REVEAL_S = 1.8;
+/**
+ * The opening, once the loading screen goes (`start`): a beat of dark, then
+ * the word comes on like a neon sign, its red light flashing on the knight
+ * with it; once it holds steady the knight's lights come up.
+ */
+const INTRO_DARK_S = 0.5;
+/** the word's flicker: [seconds, brightness] steps, steady from FLICKER_S */
+const FLICKER: [number, number][] = [
+  [0, 0], [0.07, 1], [0.12, 0], [0.3, 0.85], [0.34, 0.1], [0.4, 1], [0.46, 0],
+  [0.62, 1], [0.66, 0.4], [0.7, 1], [0.9, 0.55], [0.94, 1],
+];
+const FLICKER_S = 1.1;
+/** the knight's lights start coming up this long after the word holds steady */
+const AFTER_WORD_S = 0.25;
+/** the word's neon halo dies away over this long once it holds steady */
+const HALO_S = 1.4;
+/** how bright the word is `s` seconds into its flicker */
+function neon(s: number) {
+  if (s < 0) return 0;
+  if (s >= FLICKER_S) return 1;
+  let level = 0;
+  for (const [at, value] of FLICKER) if (s >= at) level = value;
+  return level;
+}
 const KEY_INTENSITY = 2.0;
 const RIM_INTENSITY = 26;
 /** the word's light */
@@ -89,10 +114,11 @@ type Size = { width: number; height: number };
 type TitleRect = { w: number; h: number; down: number };
 /** the visitor's hold on the knight; vel is in radians per second */
 type Spin = { yaw: number; pitch: number; vel: number; dragging: boolean; x: number; y: number; at: number; used: boolean };
-type Motion = { ready: number; pointer: { x: number; y: number }; spin: Spin };
+/** introAt: the clock time the opening started (null until the loading screen goes and the knight is in) */
+type Motion = { introAt: number | null; pointer: { x: number; y: number }; spin: Spin };
 
 const newMotion = (): Motion => ({
-  ready: 0,
+  introAt: null,
   pointer: { x: 0, y: 0 },
   spin: { yaw: 0, pitch: 0, vel: 0, dragging: false, x: 0, y: 0, at: 0, used: false },
 });
@@ -526,11 +552,8 @@ function listen(el: HTMLElement, motion: Motion) {
   };
 }
 
-const startReveal = (motion: Motion, reducedMotion: boolean) => {
-  if (motion.ready === 0) motion.ready = reducedMotion ? 1 : 0.0001;
-};
-
 type Cast = {
+  scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
   /** the hero's frame, which the picture is composed for; the canvas runs on below it by bleed × its height */
   size: Size;
@@ -542,13 +565,18 @@ type Cast = {
   title: TitleRect | null;
   titleCanvas: HTMLCanvasElement | null;
 };
-/** One frame: the reveal, the sway and the lean after the pointer, the drag and its coast. */
+/** One frame: the opening (the word's flicker, the knight's lights coming up), the sway and the lean after the pointer, the drag and its coast. */
 function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: boolean) {
   const { spin, pointer } = motion;
-  if (motion.ready > 0 && motion.ready < 1) motion.ready = Math.min(1, motion.ready + dt / REVEAL_S);
-  const ease = motion.ready * motion.ready * (3 - 2 * motion.ready);
+  // the opening: seconds since it started (negative before); reduced motion has no flicker and no dark beat
+  const since = motion.introAt === null ? -1 : t - motion.introAt;
+  const word = reducedMotion ? (since >= 0 ? 1 : 0) : neon(since - INTRO_DARK_S);
+  const halo = reducedMotion ? 0 : word * (1 - THREE.MathUtils.clamp((since - INTRO_DARK_S - FLICKER_S) / HALO_S, 0, 1));
+  const lit = THREE.MathUtils.clamp((since - (reducedMotion ? 0 : INTRO_DARK_S + FLICKER_S + AFTER_WORD_S)) / REVEAL_S, 0, 1);
+  const ease = lit * lit * (3 - 2 * lit);
   if (cast.key) cast.key.intensity = KEY_INTENSITY * ease;
   if (cast.rim) cast.rim.intensity = RIM_INTENSITY * ease;
+  cast.scene.environmentIntensity = ROOM_INTENSITY * ease;
 
   if (!spin.dragging) {
     spin.yaw += spin.vel * dt; // coasts briefly after it is let go
@@ -565,8 +593,14 @@ function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: b
     cast.pivot.updateMatrixWorld();
     steel.uRootInv.value.copy(cast.pivot.matrixWorld).invert();
   }
-  // the word drifts the other way, for depth
-  if (cast.titleCanvas) cast.titleCanvas.style.transform = `translateX(${(-pointer.x * 0.3 * drift).toFixed(3)}vw)`;
+  // the word drifts the other way, for depth; it flickers on with a neon halo that dies away
+  if (cast.titleCanvas) {
+    const style = cast.titleCanvas.style;
+    style.transform = `translateX(${(-pointer.x * 0.3 * drift).toFixed(3)}vw)`;
+    style.opacity = String(word);
+    const filter = halo > 0.01 ? `drop-shadow(0 0 ${(0.6 * halo).toFixed(2)}vw rgba(255, 40, 40, ${(0.85 * halo).toFixed(2)}))` : "none";
+    if (style.filter !== filter) style.filter = filter;
+  }
 
   const aspect = cast.size.width / Math.max(1, cast.size.height);
   cast.camera.position.set(0, homeHeight(aspect), homeDistance(aspect));
@@ -578,7 +612,8 @@ function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: b
     cast.camera.setViewOffset(cast.size.width, cast.size.height, 0, 0, cast.size.width, fullHeight); // also updates the projection
   }
   if (cast.glow) {
-    cast.glow.intensity = cast.title ? GLOW_INTENSITY * ease : 0;
+    // the word's light flickers with it (the flashes catch the knight in the dark), a little stronger while it glows
+    cast.glow.intensity = cast.title ? GLOW_INTENSITY * word * (1 + halo) : 0;
     if (cast.title) layGlow(cast.glow, cast.title, aspect);
   }
 }
@@ -589,6 +624,7 @@ function Stage({
   titleRect,
   titleCanvas,
   bleed,
+  start,
   reducedMotion,
   compact,
   onReady,
@@ -596,6 +632,7 @@ function Stage({
   titleRect: RefObject<TitleRect | null>;
   titleCanvas: RefObject<HTMLCanvasElement | null>;
   bleed: number;
+  start: boolean;
   reducedMotion: boolean;
   compact: boolean;
   onReady: () => void;
@@ -655,16 +692,17 @@ function Stage({
     };
   }, [gl]);
   useEffect(() => {
-    if (!knight) return;
-    startReveal(motion.current, reducedMotion);
-    onReady();
-  }, [knight, reducedMotion, onReady]);
+    if (knight) onReady();
+  }, [knight, onReady]);
 
   // priority 1: this draws the frame (through the picture chain) instead of the default render
   useFrame((state, delta) => {
+    // the opening starts with the first frame drawn once the loading screen has gone
+    if (start && knight && motion.current.introAt === null) motion.current.introAt = state.clock.elapsedTime;
     act(
       motion.current,
       {
+        scene,
         camera,
         size: { width: size.width, height: size.height / (1 + bleed) },
         bleed,
@@ -686,7 +724,7 @@ function Stage({
   const shadowMap = compact ? 2048 : 4096;
   return (
     <>
-      {/* the key fades in once the model is ready */}
+      {/* the key comes up in the opening */}
       <directionalLight
         ref={key}
         position={[-3.5, 4.5, 4]}
@@ -716,6 +754,7 @@ export function HeroScene({
   bleed,
   reducedMotion,
   running,
+  start,
   onReady,
   onProgress,
 }: {
@@ -733,6 +772,8 @@ export function HeroScene({
   reducedMotion: boolean;
   /** false while the hero is off screen: no frames are drawn */
   running: boolean;
+  /** the loading screen has gone: the opening plays (until then the word is off and the knight unlit) */
+  start: boolean;
   onReady: () => void;
   /** how much of the knight has downloaded, 0..1 (1 is reported before onReady) */
   onProgress?: (share: number) => void;
@@ -784,7 +825,7 @@ export function HeroScene({
   const fade = fadeMask(aspect, bleed);
   return (
     <div ref={frame} className="absolute inset-0">
-      <canvas ref={titleCanvas} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 w-full" style={{ height: hero }} />
+      <canvas ref={titleCanvas} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 w-full" style={{ height: hero, opacity: 0 }} />
       <Canvas
         // the rotation is given so the camera keeps looking straight ahead (left out, it would be aimed at the origin)
         camera={{ position: [0, CAMERA_Y, HOME_DISTANCE], rotation: [0, 0, 0], fov: FOV, near: 0.1, far: 50 }}
@@ -805,6 +846,7 @@ export function HeroScene({
           titleRect={titleRect}
           titleCanvas={titleCanvas}
           bleed={bleed}
+          start={start}
           reducedMotion={reducedMotion}
           compact={compact}
           onReady={onReady}

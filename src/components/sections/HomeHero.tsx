@@ -37,8 +37,11 @@ const DARKEN =
  * on black), fading out, while the hero's plastic texture fades to that
  * black. The scene draws only while some of it is on screen.
  *
- * Until the knight is up, the screen is black with a red loading bar and
- * count (see LoadingBar), following the download; it fades into the hero.
+ * Until the knight is up, the screen is red with a black loading bar and
+ * count (see LoadingBar), following the download. Then the opening: the
+ * loading screen fades to a dark hero, the word flickers on like a neon sign
+ * and the knight's lights come up (see HeroScene); the mark and the menu
+ * come in last.
  */
 export function HomeHero() {
   const stage = useRef<HTMLDivElement>(null);
@@ -58,6 +61,8 @@ export function HomeHero() {
   // the model starts downloading with the page, not after the 3D code has loaded
   preload(MODEL, { as: "fetch", crossOrigin: "anonymous" });
 
+  // the mark and the menu come in as the knight's lights finish coming up
+  const OPENING_END = `transition-opacity duration-[1200ms] ease-out ${loadedIn ? "opacity-100 delay-[3000ms]" : "opacity-0"}`;
   const link = "whitespace-nowrap transition-colors duration-200 hover:text-[#fc2d2d] focus-visible:text-[#fc2d2d] focus-visible:outline-none";
 
   return (
@@ -75,6 +80,7 @@ export function HomeHero() {
           bleed={BLEED}
           reducedMotion={reducedMotion}
           running={onScreen}
+          start={loadedIn}
           onReady={onReady}
           onProgress={onProgress}
         />
@@ -82,7 +88,7 @@ export function HomeHero() {
 
       <Link
         href="/"
-        className={`${cattedrale.className} absolute top-5 left-5 z-10 text-[18px] leading-none min-[721px]:top-[4.865vw] min-[721px]:left-[7.03vw] min-[721px]:text-[1.4vw]`}
+        className={`${cattedrale.className} ${OPENING_END} absolute top-5 left-5 z-10 text-[18px] leading-none min-[721px]:top-[4.865vw] min-[721px]:left-[7.03vw] min-[721px]:text-[1.4vw]`}
         style={{ color: RED }}
       >
         Chris
@@ -91,7 +97,7 @@ export function HomeHero() {
       </Link>
       <nav
         aria-label="Main"
-        className="absolute top-[34px] right-5 z-10 flex -translate-y-1/2 items-center gap-4 min-[721px]:top-[6.09vw] min-[721px]:right-[7.19vw] min-[721px]:gap-0"
+        className={`${OPENING_END} absolute top-[34px] right-5 z-10 flex -translate-y-1/2 items-center gap-4 min-[721px]:top-[6.09vw] min-[721px]:right-[7.19vw] min-[721px]:gap-0`}
       >
         <Link href="/#selected-works" className={link}>
           Projects
@@ -106,7 +112,7 @@ export function HomeHero() {
       </nav>
 
       <div
-        className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-black transition-opacity duration-[900ms] ease-out ${loadedIn ? "opacity-0" : "opacity-100"}`}
+        className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-[#fc2d2d] transition-opacity duration-[700ms] ease-out ${loadedIn ? "opacity-0" : "opacity-100"}`}
       >
         <LoadingBar loaded={loaded} ready={ready} reducedMotion={reducedMotion} onDone={onLoadedIn} />
       </div>

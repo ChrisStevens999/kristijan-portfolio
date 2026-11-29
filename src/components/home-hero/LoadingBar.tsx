@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
-const RED = "#fc2d2d";
+/** the bar and count, on the loading screen's red */
+const INK = "#000";
 
 /**
- * The hero's loading screen: a thin red outlined bar on black, filled with
- * solid red as the knight downloads, and the count in red below it ("14 %").
+ * The hero's loading screen: on red, a thin black outlined bar filled with
+ * solid black as the knight downloads, and the count in black below it ("14 %").
  *
  * It follows the real download (`loaded`, 0..1, from HeroScene) but eased,
  * so it fills smoothly rather than in jumps; it holds short of full until
@@ -69,15 +70,15 @@ export function LoadingBar({
         aria-valuemax={100}
         aria-valuenow={0}
         className="h-[16px] w-[72vw] border-2 p-[3px] min-[721px]:h-[1.25vw] min-[721px]:w-[40vw] min-[721px]:p-[0.2vw]"
-        style={{ borderColor: RED }}
+        style={{ borderColor: INK }}
       >
-        <div ref={fill} className="h-full w-full origin-left" style={{ background: RED, transform: "scaleX(0)" }} />
+        <div ref={fill} className="h-full w-full origin-left" style={{ background: INK, transform: "scaleX(0)" }} />
       </div>
       <p
         ref={count}
         aria-hidden
         className="mt-[18px] text-[22px] leading-none tabular-nums min-[721px]:mt-[1.5vw] min-[721px]:text-[1.9vw]"
-        style={{ color: RED }}
+        style={{ color: INK }}
       >
         0 %
       </p>
