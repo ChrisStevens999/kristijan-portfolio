@@ -1,9 +1,10 @@
 /**
  * The About book's pages (src/components/about/BlackBook.tsx).
  *
- * Sources, in assets/about/book/ (transparent PNGs, the book cut out):
- *  - cover.png, back-cover.png — the closed book, front and back
- *    (3712x4608; the book itself is ~2880x3858 in the middle)
+ * Sources, in assets/about/book/ (transparent cut-outs of the book):
+ *  - cover.webp (1611x2000), back-cover.png (3712x4608) — the closed book,
+ *    front and back
+ *    (each cropped to the book itself)
  *  - spread-1.png … spread-3.png — the open book, two pages each
  *    (3168x2464; the book is x 56–3024, y 290–2276, the spine at x 1530)
  *
@@ -57,7 +58,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const pageW = Math.round((PAGE_H * HALF_W) / (SPREAD.y2 - SPREAD.y1 + 1));
 
 // the closed book: cropped to the book, fitted to the page box
-for (const [src, out] of [["cover.png", "cover.webp"], ["back-cover.png", "back.webp"]]) {
+for (const [src, out] of [["cover.webp", "cover.webp"], ["back-cover.png", "back.webp"]]) {
   const file = path.join(SRC, src);
   const dest = path.join(OUT, out);
   await webp(sharp(file).extract(await bounds(file)).resize(pageW, PAGE_H, { fit: "fill" })).toFile(dest);
