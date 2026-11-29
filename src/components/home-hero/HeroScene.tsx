@@ -314,94 +314,39 @@ const initAreaLights = () => {
 
 // ---------------------------------------------------------------- the word
 
-/** the clear space between neighbouring letters of the word, in ems */
-const LETTER_GAP = 0.07;
+/**
+ * Where each letter of a word starts, in ems from the first one's origin, as
+ * set in the supplied lettering (fitted to it letter by letter). The font's
+ * own kerning sets them differently; these overlap as the design does (R
+ * into T, F into O, the I sitting on the L's tail), and the outline is drawn
+ * round the letters together, so nothing crosses where they meet.
+ */
+const LETTER_AT: Record<string, number[]> = {
+  PORTFOLIO: [0, 0.4519, 0.8381, 1.206, 1.6658, 2.0625, 2.4618, 2.7036, 2.9295],
+};
 /** the size the letters are measured at */
-const SPACING_PX = 300;
+const MEASURE_PX = 300;
 
 type Spacing = { at: number[]; left: number; right: number; up: number; down: number };
-const spacings = new Map<string, Spacing>();
-/**
- * Where each letter of the word starts, in ems, so neighbours keep the same
- * clear space between them. The font's own kerning packs these blackletter
- * capitals so tight their outlines cross; instead each letter's ink is
- * traced row by row and the next one is set LETTER_GAP clear of it at its
- * nearest point (diagonals included), so even a swash such as the L's tail
- * runs under its neighbour without touching it. Also the ink's extent, in
- * ems from the first letter's origin and the baseline.
- */
+/** The letters' starts (LETTER_AT, or the font's own spacing for any other word) and the ink's extent, in ems from the first letter's origin and the baseline. */
 function spaceLetters(text: string, family: string): Spacing {
-  const key = `${family}|${text}`;
-  const known = spacings.get(key);
-  if (known) return known;
-  const font = `400 ${SPACING_PX}px ${family}`;
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-  const letters = [...text].map((ch) => {
-    ctx.font = font;
-    const m = ctx.measureText(ch);
-    const pad = Math.ceil(SPACING_PX * 0.1);
-    const ox = Math.round(pad + m.actualBoundingBoxLeft);
-    const oy = Math.round(pad + m.actualBoundingBoxAscent);
-    canvas.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + pad * 2;
-    canvas.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + pad * 2;
-    ctx.font = font; // resizing the canvas resets it
-    ctx.fillText(ch, ox, oy);
-    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    // per pixel row (from the baseline): the ink's leftmost and rightmost edge (from the letter's origin)
-    const rowLeft = new Map<number, number>();
-    const rowRight = new Map<number, number>();
-    for (let y = 0; y < height; y++) {
-      let l = -1;
-      let r = -1;
-      for (let x = 0; x < width; x++) {
-        if (data[(y * width + x) * 4 + 3] > 40) {
-          if (l < 0) l = x;
-          r = x;
-        }
-      }
-      if (l >= 0) {
-        rowLeft.set(y - oy, l - ox);
-        rowRight.set(y - oy, r + 1 - ox);
-      }
-    }
-    return { m, rowLeft, rowRight };
-  });
-  const gap = LETTER_GAP * SPACING_PX;
-  const band = Math.ceil(gap);
-  const at = [0];
-  for (let i = 1; i < letters.length; i++) {
-    const a = letters[i - 1];
-    const b = letters[i];
-    let need = a.m.width; // no ink rows in common (a space): the plain advance
-    let found = false;
-    for (const [y, r] of a.rowRight) {
-      for (let dy = -band; dy <= band; dy++) {
-        const l = b.rowLeft.get(y + dy);
-        if (l === undefined) continue;
-        const clear = r - l + Math.sqrt(Math.max(0, gap * gap - dy * dy));
-        need = found ? Math.max(need, clear) : clear;
-        found = true;
-      }
-    }
-    at.push(at[i - 1] + need);
-  }
-  const first = letters[0].m;
-  const last = letters[letters.length - 1].m;
-  const spacing: Spacing = {
-    at: at.map((x) => x / SPACING_PX),
-    left: -first.actualBoundingBoxLeft / SPACING_PX,
-    right: (at[at.length - 1] + last.actualBoundingBoxRight) / SPACING_PX,
-    up: Math.max(...letters.map((l) => l.m.actualBoundingBoxAscent)) / SPACING_PX,
-    down: Math.max(...letters.map((l) => l.m.actualBoundingBoxDescent)) / SPACING_PX,
+  const ctx = document.createElement("canvas").getContext("2d")!;
+  ctx.font = `400 ${MEASURE_PX}px ${family}`;
+  const letters = [...text];
+  const at = LETTER_AT[text] ?? letters.map((_, i) => ctx.measureText(letters.slice(0, i).join("")).width / MEASURE_PX);
+  const ms = letters.map((ch) => ctx.measureText(ch));
+  return {
+    at,
+    left: Math.min(...ms.map((m, i) => at[i] - m.actualBoundingBoxLeft / MEASURE_PX)),
+    right: Math.max(...ms.map((m, i) => at[i] + m.actualBoundingBoxRight / MEASURE_PX)),
+    up: Math.max(...ms.map((m) => m.actualBoundingBoxAscent)) / MEASURE_PX,
+    down: Math.max(...ms.map((m) => m.actualBoundingBoxDescent)) / MEASURE_PX,
   };
-  spacings.set(key, spacing);
-  return spacing;
 }
 
 /** The word as a red outline across the frame, drawn at the screen's resolution; returns where its ink landed. */
 async function drawTitle(canvas: HTMLCanvasElement, text: string, family: string, size: Size): Promise<TitleRect> {
-  await document.fonts.load(`400 ${SPACING_PX}px ${family}`, text);
+  await document.fonts.load(`400 ${MEASURE_PX}px ${family}`, text);
   const dpr = Math.min(window.devicePixelRatio, 2);
   const { width: W, height: H } = size;
   canvas.width = Math.round(W * dpr);
@@ -416,14 +361,19 @@ async function drawTitle(canvas: HTMLCanvasElement, text: string, family: string
   const share = titleDown(W / Math.max(1, H));
   const x0 = W / 2 - inkW / 2 - s.left * px;
   const baseline = H * share + ((s.up - s.down) * px) / 2;
+  const letters = [...text];
   ctx.font = `400 ${px}px ${family}`;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
+  // the outline of the letters together: every letter stroked twice as thick, then every letter's inside cleared, which leaves the outer half of each stroke and none where a letter overlaps another
   ctx.strokeStyle = TITLE_RED;
-  ctx.lineWidth = TITLE_BOX.outline * W;
+  ctx.lineWidth = 2 * TITLE_BOX.outline * W;
   ctx.lineJoin = "miter";
   ctx.miterLimit = 4;
-  [...text].forEach((ch, i) => ctx.strokeText(ch, x0 + s.at[i] * px, baseline));
+  letters.forEach((ch, i) => ctx.strokeText(ch, x0 + s.at[i] * px, baseline));
+  ctx.globalCompositeOperation = "destination-out";
+  letters.forEach((ch, i) => ctx.fillText(ch, x0 + s.at[i] * px, baseline));
+  ctx.globalCompositeOperation = "source-over";
   return { w: inkW / W, h: ((s.up + s.down) * px) / H, down: share };
 }
 
