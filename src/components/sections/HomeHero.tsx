@@ -108,10 +108,10 @@ export function HomeHero() {
         aria-label="Main"
         className={`${OPENING_END} absolute top-[34px] right-5 z-10 flex -translate-y-1/2 items-center gap-4 min-[721px]:top-[6.09vw] min-[721px]:right-[7.19vw] min-[721px]:gap-0`}
       >
-        <Link href="/#selected-works" className={link}>
+        <Link href="/#explore-by-category" className={link}>
           Projects
         </Link>
-        <Link href="/about" className={`${link} min-[721px]:ml-[3.4vw]`}>
+        <Link href="/#about" className={`${link} min-[721px]:ml-[3.4vw]`}>
           About
         </Link>
         <Link href="/contact" className={`${link} min-[721px]:ml-[4.07vw]`}>
