@@ -105,9 +105,10 @@ const BUMP_TILE = 0.8;
 /**
  * The word, from the design: its ink is 84.9% of the frame wide and its
  * middle 42.7% down; on tall, narrow frames the height caps the width. Its
- * outline is 3px on a 1920px-wide frame.
+ * outline is 3px on a 1920px-wide frame. On a phone it stands higher,
+ * phoneDown: above the knight, its foot just over the top of the crown.
  */
-const TITLE_BOX = { wide: 0.8486, down: 0.4269, maxPerHeight: 1.512, outline: 3 / 1920 };
+const TITLE_BOX = { wide: 0.8486, down: 0.4269, phoneDown: 0.207, maxPerHeight: 1.512, outline: 3 / 1920 };
 
 type Size = { width: number; height: number };
 /** where the word ended up, as shares of the frame */
@@ -127,9 +128,9 @@ const newMotion = (): Motion => ({
 const homeDistance = (aspect: number) => HOME_DISTANCE * Math.max(1, FULL_VIEW_ASPECT / aspect);
 /** how far a frame is towards a phone's portrait, 0..1 */
 const tall = (aspect: number) => THREE.MathUtils.clamp((FULL_VIEW_ASPECT - aspect) / 0.3, 0, 1);
-/** …and looks from lower down, which lifts the head into the tall frame's upper half (the word is lifted with it) */
+/** …and looks from lower down, which lifts the head into the tall frame's upper half (the word stands higher too, above the crown: see TITLE_BOX.phoneDown) */
 const homeHeight = (aspect: number) => CAMERA_Y - 0.45 * tall(aspect);
-const titleDown = (aspect: number) => TITLE_BOX.down - 0.1 * tall(aspect);
+const titleDown = (aspect: number) => THREE.MathUtils.lerp(TITLE_BOX.down, TITLE_BOX.phoneDown, tall(aspect));
 /** how far down the frame the foot of the bust lands, in frame heights (beyond 1 it is below the frame) */
 const bustFoot = (aspect: number) =>
   0.5 + (homeHeight(aspect) - (DROP - STAGE_HEIGHT / 2)) / (2 * homeDistance(aspect) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
