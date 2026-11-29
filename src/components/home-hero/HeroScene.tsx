@@ -226,12 +226,21 @@ function loadBump(anisotropy: number) {
 
 // ---------------------------------------------------------------- the knight
 
+/** the web copy's size in bytes, for when the server does not give the length (scripts/build-home-hero-assets.mjs prints it) */
+const MODEL_BYTES = 2_273_484;
+/** how much of the wait each part is: the model, then the paint maps together */
+const MODEL_SHARE = 0.85;
+/** how far the knight's download has got: 0..1 for the model's bytes, and how many paint maps are in */
+const loading = { model: 0, maps: 0, listeners: new Set<(share: number) => void>() };
+const loadedShare = () => MODEL_SHARE * loading.model + (1 - MODEL_SHARE) * (loading.maps / Object.keys(PAINT).length);
+const reportLoading = () => loading.listeners.forEach((listener) => listener(loadedShare()));
+
 let knightPromise: Promise<THREE.Object3D> | null = null;
 /**
  * The model, stood on stage once, painted: scaled to STAGE_HEIGHT and
  * centred on the origin, every mesh casting and receiving shadow, every
  * material made steel. It resolves once the paint maps are on too, so it
- * never shows bare first.
+ * never shows bare first. Its progress is reported to `loading`'s listeners.
  */
 function loadKnight(anisotropy: number) {
   if (!knightPromise) {
@@ -241,13 +250,25 @@ function loadKnight(anisotropy: number) {
     const maps = Promise.all(
       Object.entries(PAINT).map(async ([name, set]) => {
         const t = await textures.loadAsync(set.src);
+        loading.maps++;
+        reportLoading();
         t.flipY = false; // the glTF UV convention
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = anisotropy;
         return [name, t] as const;
       }),
     );
-    knightPromise = Promise.all([loader.loadAsync(HERO_MODEL), maps]).then(([gltf, painted]) => {
+    const gltfLoaded = loader
+      .loadAsync(HERO_MODEL, (e) => {
+        loading.model = Math.min(1, e.loaded / (e.lengthComputable && e.total ? e.total : MODEL_BYTES));
+        reportLoading();
+      })
+      .then((gltf) => {
+        loading.model = 1;
+        reportLoading();
+        return gltf;
+      });
+    knightPromise = Promise.all([gltfLoaded, maps]).then(([gltf, painted]) => {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const size = box.getSize(new THREE.Vector3());
@@ -696,6 +717,7 @@ export function HeroScene({
   reducedMotion,
   running,
   onReady,
+  onProgress,
 }: {
   /** the big word behind the figure */
   title: string;
@@ -712,7 +734,17 @@ export function HeroScene({
   /** false while the hero is off screen: no frames are drawn */
   running: boolean;
   onReady: () => void;
+  /** how much of the knight has downloaded, 0..1 (1 is reported before onReady) */
+  onProgress?: (share: number) => void;
 }) {
+  useEffect(() => {
+    if (!onProgress) return;
+    loading.listeners.add(onProgress);
+    onProgress(loadedShare());
+    return () => {
+      loading.listeners.delete(onProgress);
+    };
+  }, [onProgress]);
   // phones: a lighter picture (smaller shadow map, lower pixel ratio)
   const compact = useMemo(() => window.matchMedia("(max-width: 767px), (pointer: coarse)").matches, []);
   const frame = useRef<HTMLDivElement>(null);

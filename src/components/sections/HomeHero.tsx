@@ -7,6 +7,7 @@ import { useCallback, useRef, useState } from "react";
 import { preload } from "react-dom";
 
 import { cattedrale, neueHaasDisplay } from "@/components/home-hero/fonts";
+import { LoadingBar } from "@/components/home-hero/LoadingBar";
 
 // WebGL — client-only.
 const HeroScene = dynamic(() => import("@/components/home-hero/HeroScene").then((m) => m.HeroScene), { ssr: false });
@@ -34,8 +35,10 @@ const DARKEN =
  * from it; the mark and menu scroll away with it. The knight is not cut off
  * at its foot: it runs on into the top of the next screen (the disciplines,
  * on black), fading out, while the hero's plastic texture fades to that
- * black. The scene draws only while some of it is on screen. Until the model is up the screen is the hero's own
- * black with a "Loading" line, so the first paint is already the hero.
+ * black. The scene draws only while some of it is on screen.
+ *
+ * Until the knight is up, the screen is black with a red loading bar and
+ * count (see LoadingBar), following the download; it fades into the hero.
  */
 export function HomeHero() {
   const stage = useRef<HTMLDivElement>(null);
@@ -43,6 +46,14 @@ export function HomeHero() {
   const reducedMotion = Boolean(useReducedMotion());
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
+  // the knight's download, for the loading bar (it never goes back)
+  const loaded = useRef(0);
+  const onProgress = useCallback((share: number) => {
+    loaded.current = Math.max(loaded.current, share);
+  }, []);
+  // the bar has reached 100 %: the loading screen fades out
+  const [loadedIn, setLoadedIn] = useState(false);
+  const onLoadedIn = useCallback(() => setLoadedIn(true), []);
 
   // the model starts downloading with the page, not after the 3D code has loaded
   preload(MODEL, { as: "fetch", crossOrigin: "anonymous" });
@@ -65,6 +76,7 @@ export function HomeHero() {
           reducedMotion={reducedMotion}
           running={onScreen}
           onReady={onReady}
+          onProgress={onProgress}
         />
       </div>
 
@@ -93,12 +105,11 @@ export function HomeHero() {
         <span className="whitespace-nowrap min-[721px]:ml-[3.98vw]">© 2026</span>
       </nav>
 
-      <p
-        role="status"
-        className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-[#060606] transition-opacity duration-[900ms] ease-out ${ready ? "opacity-0" : "opacity-100"}`}
+      <div
+        className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-black transition-opacity duration-[900ms] ease-out ${loadedIn ? "opacity-0" : "opacity-100"}`}
       >
-        {ready ? "" : "Loading"}
-      </p>
+        <LoadingBar loaded={loaded} ready={ready} reducedMotion={reducedMotion} onDone={onLoadedIn} />
+      </div>
     </section>
   );
 }
