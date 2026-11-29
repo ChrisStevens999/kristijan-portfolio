@@ -626,6 +626,7 @@ function Stage({
   titleCanvas,
   bleed,
   start,
+  instant,
   reducedMotion,
   compact,
   onReady,
@@ -634,6 +635,7 @@ function Stage({
   titleCanvas: RefObject<HTMLCanvasElement | null>;
   bleed: number;
   start: boolean;
+  instant: boolean;
   reducedMotion: boolean;
   compact: boolean;
   onReady: () => void;
@@ -699,7 +701,8 @@ function Stage({
   // priority 1: this draws the frame (through the picture chain) instead of the default render
   useFrame((state, delta) => {
     // the opening starts with the first frame drawn once the loading screen has gone
-    if (start && knight && motion.current.introAt === null) motion.current.introAt = state.clock.elapsedTime;
+    // (instant: as if it had played long ago)
+    if (start && knight && motion.current.introAt === null) motion.current.introAt = state.clock.elapsedTime - (instant ? 3600 : 0);
     act(
       motion.current,
       {
@@ -756,6 +759,7 @@ export function HeroScene({
   reducedMotion,
   running,
   start,
+  instant = false,
   onReady,
   onProgress,
 }: {
@@ -775,6 +779,8 @@ export function HeroScene({
   running: boolean;
   /** the loading screen has gone: the opening plays (until then the word is off and the knight unlit) */
   start: boolean;
+  /** no opening: the word is on and the knight lit as soon as it is in */
+  instant?: boolean;
   onReady: () => void;
   /** how much of the knight has downloaded, 0..1 (1 is reported before onReady) */
   onProgress?: (share: number) => void;
@@ -848,6 +854,7 @@ export function HeroScene({
           titleCanvas={titleCanvas}
           bleed={bleed}
           start={start}
+          instant={instant}
           reducedMotion={reducedMotion}
           compact={compact}
           onReady={onReady}

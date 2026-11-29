@@ -8,6 +8,7 @@ import { preload } from "react-dom";
 
 import { cattedrale, neueHaasDisplay } from "@/components/home-hero/fonts";
 import { LoadingBar } from "@/components/home-hero/LoadingBar";
+import { markOpeningPlayed, openingPlayed } from "@/components/home-hero/opening";
 
 // WebGL — client-only.
 const HeroScene = dynamic(() => import("@/components/home-hero/HeroScene").then((m) => m.HeroScene), { ssr: false });
@@ -41,7 +42,9 @@ const DARKEN =
  * count (see LoadingBar), following the download. Then the opening: the
  * loading screen fades to a dark hero, the word flickers on like a neon sign
  * and the knight's lights come up (see HeroScene); the mark and the menu
- * come in last.
+ * come in last. The opening plays once per load of the site (the first
+ * visit, or a reload): coming back to the homepage from another page, the
+ * hero is simply there (see opening.ts).
  */
 export function HomeHero() {
   const stage = useRef<HTMLDivElement>(null);
@@ -55,14 +58,19 @@ export function HomeHero() {
     loaded.current = Math.max(loaded.current, share);
   }, []);
   // the bar has reached 100 %: the loading screen fades out
-  const [loadedIn, setLoadedIn] = useState(false);
-  const onLoadedIn = useCallback(() => setLoadedIn(true), []);
+  // whether the opening plays: not when it already has since the site was loaded
+  const [opening] = useState(() => !openingPlayed());
+  const [loadedIn, setLoadedIn] = useState(() => !opening);
+  const onLoadedIn = useCallback(() => {
+    markOpeningPlayed();
+    setLoadedIn(true);
+  }, []);
 
   // the model starts downloading with the page, not after the 3D code has loaded
   preload(MODEL, { as: "fetch", crossOrigin: "anonymous" });
 
   // the mark and the menu come in as the knight's lights finish coming up
-  const OPENING_END = `transition-opacity duration-[1200ms] ease-out ${loadedIn ? "opacity-100 delay-[3000ms]" : "opacity-0"}`;
+  const OPENING_END = `transition-opacity duration-[1200ms] ease-out ${loadedIn ? (opening ? "opacity-100 delay-[3000ms]" : "opacity-100") : "opacity-0"}`;
   const link = "whitespace-nowrap transition-colors duration-200 hover:text-[#fc2d2d] focus-visible:text-[#fc2d2d] focus-visible:outline-none";
 
   return (
@@ -81,6 +89,7 @@ export function HomeHero() {
           reducedMotion={reducedMotion}
           running={onScreen}
           start={loadedIn}
+          instant={!opening}
           onReady={onReady}
           onProgress={onProgress}
         />
@@ -111,11 +120,13 @@ export function HomeHero() {
         <span className="whitespace-nowrap min-[721px]:ml-[3.98vw]">© 2026</span>
       </nav>
 
-      <div
-        className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-[#fc2d2d] transition-opacity duration-[700ms] ease-out ${loadedIn ? "opacity-0" : "opacity-100"}`}
-      >
-        <LoadingBar loaded={loaded} ready={ready} reducedMotion={reducedMotion} onDone={onLoadedIn} />
-      </div>
+      {opening ? (
+        <div
+          className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-[#fc2d2d] transition-opacity duration-[700ms] ease-out ${loadedIn ? "opacity-0" : "opacity-100"}`}
+        >
+          <LoadingBar loaded={loaded} ready={ready} reducedMotion={reducedMotion} onDone={onLoadedIn} />
+        </div>
+      ) : null}
     </section>
   );
 }
