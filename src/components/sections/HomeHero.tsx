@@ -2,34 +2,34 @@
 
 import { useInView, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { preload } from "react-dom";
 
-import { cattedrale } from "@/components/home-hero/fonts";
+import { cattedrale, neueHaasDisplay } from "@/components/home-hero/fonts";
 
 // WebGL — client-only.
 const HeroScene = dynamic(() => import("@/components/home-hero/HeroScene").then((m) => m.HeroScene), { ssr: false });
 
 /** kept in step with HeroScene's HERO_MODEL (not imported from it: that would pull three.js into this chunk) */
 const MODEL = "/home-hero/knight.glb";
-/** the big word behind the figure, and its lettering as a canvas font */
-const TITLE = "Portfolio";
+/** the big word behind the figure, and its lettering as a canvas font at a reference size */
+const TITLE = "PORTFOLIO";
 const TITLE_FONT = `400 620px ${cattedrale.style.fontFamily}`;
-
-/** film grain, over the render and under the interface text */
-const GRAIN =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+/** the word's red (HeroScene's TITLE_RED), also the mark's */
+const RED = "#fc2d2d";
 
 /**
- * The homepage's opening: one full screen of the Rose Knight in 3D (see
- * HeroScene), with the film grain and vignette of the supplied hero page
- * over it. It takes the place of the Intro sequence that used to play over
- * the homepage: this is a section of the page itself, the first snap stop,
- * and the page scrolls on from it.
+ * The homepage's opening, from the supplied design (rose-knight-portfolio.zip):
+ * one full screen of the Rose Knight in 3D (see HeroScene) on a dark plastic
+ * texture, the "Chris Stevens" mark top left and the menu top right. Sizes
+ * are in vw, from the 1920 × 1080 design, so the layout scales with the
+ * window; phones get fixed sizes.
  *
- * The scene draws only while the hero is on screen. Until the model is up
- * the screen is the hero's own black with a "Loading" line, so the first
- * paint is already the hero.
+ * It is a section of the page, the first snap stop, and the page scrolls on
+ * from it; the mark and menu scroll away with it. The scene draws only while
+ * the hero is on screen. Until the model is up the screen is the hero's own
+ * black with a "Loading" line, so the first paint is already the hero.
  */
 export function HomeHero() {
   const section = useRef<HTMLElement>(null);
@@ -41,46 +41,48 @@ export function HomeHero() {
   // the model starts downloading with the page, not after the 3D code has loaded
   preload(MODEL, { as: "fetch", crossOrigin: "anonymous" });
 
-  const onwards = () =>
-    section.current?.nextElementSibling?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth" });
+  const link = "whitespace-nowrap transition-colors duration-200 hover:text-[#fc2d2d] focus-visible:text-[#fc2d2d] focus-visible:outline-none";
 
   return (
     <section
       ref={section}
-      aria-label="Portfolio: a knight in polished steel, crowned with roses, in 3D"
-      className="relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-[#050505]"
+      aria-label="Portfolio: a knight in black chrome, painted with graffiti and crowned with roses, in 3D"
+      className={`${neueHaasDisplay.className} relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
+      style={{ backgroundImage: "url('/home-hero/bg-plastic.webp')" }}
     >
-      <div className="absolute inset-0">
-        <HeroScene title={TITLE} titleFont={TITLE_FONT} reducedMotion={reducedMotion} running={onScreen} onReady={onReady} />
-      </div>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{ background: "radial-gradient(ellipse at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.62) 100%)" }}
-      />
-      <div aria-hidden className="pointer-events-none absolute inset-0 opacity-[0.22] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
+      <HeroScene title={TITLE} titleFont={TITLE_FONT} reducedMotion={reducedMotion} running={onScreen} onReady={onReady} />
+
+      <Link
+        href="/"
+        className={`${cattedrale.className} absolute top-5 left-5 z-10 text-[18px] leading-none min-[721px]:top-[4.865vw] min-[721px]:left-[7.03vw] min-[721px]:text-[1.4vw]`}
+        style={{ color: RED }}
+      >
+        Chris
+        <br />
+        Stevens
+      </Link>
+      <nav
+        aria-label="Main"
+        className="absolute top-[34px] right-5 z-10 flex -translate-y-1/2 items-center gap-4 min-[721px]:top-[6.09vw] min-[721px]:right-[7.19vw] min-[721px]:gap-0"
+      >
+        <Link href="/#selected-works" className={link}>
+          Projects
+        </Link>
+        <Link href="/about" className={`${link} min-[721px]:ml-[3.4vw]`}>
+          About
+        </Link>
+        <Link href="/contact" className={`${link} min-[721px]:ml-[4.07vw]`}>
+          Contact
+        </Link>
+        <span className="whitespace-nowrap min-[721px]:ml-[3.98vw]">© 2026</span>
+      </nav>
 
       <p
         role="status"
-        className={`font-accent pointer-events-none absolute inset-0 grid place-items-center bg-[#050505] text-[0.65rem] tracking-[0.3em] text-off-white/70 uppercase transition-opacity duration-[900ms] ease-out ${ready ? "opacity-0" : "opacity-100"}`}
+        className={`pointer-events-none absolute inset-0 z-20 grid place-items-center bg-[#060606] transition-opacity duration-[900ms] ease-out ${ready ? "opacity-0" : "opacity-100"}`}
       >
         {ready ? "" : "Loading"}
       </p>
-
-      <div
-        className={`font-accent absolute inset-x-0 bottom-0 flex items-end justify-between gap-6 px-5 pb-6 text-[0.6rem] leading-relaxed tracking-[0.25em] text-off-white/75 uppercase transition-opacity delay-700 duration-700 sm:px-8 sm:pb-8 sm:text-[0.65rem] ${ready ? "opacity-100" : "opacity-0"}`}
-      >
-        <button
-          type="button"
-          onClick={onwards}
-          className="cursor-pointer uppercase hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-off-white focus-visible:outline-solid"
-        >
-          Scroll <span aria-hidden>↓</span>
-        </button>
-        <p className="pointer-events-none text-right">
-          Drag to spin<span className="max-sm:hidden"> · double-click to reset</span>
-        </p>
-      </div>
     </section>
   );
 }

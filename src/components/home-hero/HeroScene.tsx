@@ -1,9 +1,10 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -11,28 +12,45 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 
 /**
- * The homepage hero: the Rose Knight bust in polished steel on black, the
- * word "Portfolio" in red blackletter behind it. A port of the supplied
- * hero page (its "studio" light, the model's own materials) into the site:
- * the same studio of soft boxes for the steel to reflect, the same key
- * light, red rim, ambient-occlusion pass and filmic tone curve, the same
- * motion. Unlike the supplied page's three-quarter pose, the knight rests
- * facing the viewer square on, its helmet on the screen's centre line.
+ * The homepage hero: the Rose Knight bust in black-anodised chrome with a
+ * hand-painted graffiti layer, in front of the word "PORTFOLIO" as a thin
+ * red outline. A port of the supplied hero page (rose-knight-portfolio.zip)
+ * into the site:
+ *
+ *  - back to front: the section's plastic texture (HomeHero), the word on a
+ *    2D canvas of its own (flat colour, untouched by the 3D light), then the
+ *    knight on a see-through WebGL canvas;
+ *  - the steel is made in the shader (`steelify`): a black mirror, bright
+ *    only at glancing angles, with fine worn-metal scratches projected from
+ *    three sides; where the paint maps differ from their bare base colour,
+ *    matte paint sits on top;
+ *  - the studio of soft boxes for the chrome to reflect, the shadow-casting
+ *    key, a red rim from behind, and the word itself as a red area light
+ *    facing the figure; ambient occlusion and a filmic tone curve.
  *
  * Motion: the lights come up as the model arrives while it turns to face
- * the viewer; then it sways a little and leans after the pointer.
- * Drag spins it (it coasts when let go), double-click puts it back. The
- * wheel is the page's: there is no zoom, and on a touch screen a vertical
- * swipe scrolls the page while a sideways one spins the knight.
+ * the viewer; then it sways a little and leans after the pointer, the word
+ * drifting the other way. Drag spins it (it coasts when let go),
+ * double-click puts it back. Unlike the supplied page there is no wheel
+ * zoom: the wheel scrolls the page, and on a touch screen a vertical swipe
+ * scrolls while a sideways one spins the knight.
  *
  * three.js objects are mutable by design; everything that changes one lives
  * in the helpers below, outside the components.
  */
 
 export const HERO_MODEL = "/home-hero/knight.glb";
+/** the graffiti set: one colour map per material, and the bare base coat it was painted over (sRGB 0–255) */
+const PAINT: Record<string, { src: string; base: [number, number, number] }> = {
+  Armour: { src: "/home-hero/paint/Armour.webp", base: [84, 87, 92] },
+  Helmet: { src: "/home-hero/paint/Helmet.webp", base: [84, 87, 92] },
+  Leather: { src: "/home-hero/paint/Leather.webp", base: [41, 31, 26] },
+};
+const BUMP_MAP = "/home-hero/metal-bump.webp";
 
 const RED = 0xe0101c;
-const BACKDROP = "#050505";
+/** the word's red, also the "Chris Stevens" mark's */
+export const TITLE_RED = "#fc2d2d";
 const FOV = 26;
 const CAMERA_Y = 0.05;
 /** the camera's distance in a landscape frame; a narrow frame steps back (see homeDistance) */
@@ -44,18 +62,31 @@ const STAGE_HEIGHT = 3.6;
 const DROP = -0.72;
 /** the resting turn: none, the knight faces the viewer square on */
 const TURN = 0;
-/** the middle of the model's bounding box is not the head's (the crown's spikes reach further on one side): moved across by this much so the helmet's ridge stands on the turning axis, the screen's centre line */
-const HEAD_TO_AXIS = 0.14;
+/** where the word's light panel stands, a little behind the figure */
 const TITLE_Z = -2.4;
-const TITLE_NAME = "hero-title";
 /** seconds for the lights to come up */
 const REVEAL_S = 1.8;
 const KEY_INTENSITY = 2.0;
 const RIM_INTENSITY = 26;
+/** the word's light */
+const GLOW_INTENSITY = 14;
 const ROOM_INTENSITY = 0.8;
 const ENV_ON_STEEL = 3.2;
+/** height of the worn-metal scratches in stage units: a light touch */
+const BUMP_HEIGHT = 0.0022;
+/** how many times the scratch photo repeats per stage unit */
+const BUMP_TILE = 0.8;
+
+/**
+ * The word, from the design: its ink is 84.9% of the frame wide and its
+ * middle 42.7% down; on tall, narrow frames the height caps the width. Its
+ * outline is 3px on a 1920px-wide frame.
+ */
+const TITLE_BOX = { wide: 0.8486, down: 0.4269, maxPerHeight: 1.512, outline: 3 / 1920 };
 
 type Size = { width: number; height: number };
+/** where the word ended up, as shares of the frame */
+type TitleRect = { w: number; h: number; down: number };
 /** the visitor's hold on the knight; vel is in radians per second */
 type Spin = { yaw: number; pitch: number; vel: number; dragging: boolean; x: number; y: number; at: number; used: boolean };
 type Motion = { ready: number; pointer: { x: number; y: number }; spin: Spin };
@@ -70,23 +101,135 @@ const newMotion = (): Motion => ({
 const homeDistance = (aspect: number) => HOME_DISTANCE * Math.max(1, FULL_VIEW_ASPECT / aspect);
 /** how far a frame is towards a phone's portrait, 0..1 */
 const tall = (aspect: number) => THREE.MathUtils.clamp((FULL_VIEW_ASPECT - aspect) / 0.3, 0, 1);
-/** …and looks from lower down, which lifts the head into the tall frame's upper half (the word is lifted with it, see layTitle) */
+/** …and looks from lower down, which lifts the head into the tall frame's upper half (the word is lifted with it) */
 const homeHeight = (aspect: number) => CAMERA_Y - 0.45 * tall(aspect);
+const titleDown = (aspect: number) => TITLE_BOX.down - 0.1 * tall(aspect);
+
+// ---------------------------------------------------------------- the steel
+
+/** shared by every steel material: the scratch photo, and the figure's own space (so the scratches stay put while it turns) */
+const steel = {
+  uBumpTex: { value: null as THREE.Texture | null },
+  uBump: { value: 0 },
+  uBumpTile: { value: BUMP_TILE },
+  uRootInv: { value: new THREE.Matrix4() },
+};
+type PaintUniforms = { on: { value: number }; base: { value: THREE.Color }; flat: { value: THREE.Color } };
+
+/**
+ * The model's plain materials made into black-anodised chrome, with the
+ * paint layer on top where there is one (the supplied page's shader, at its
+ * shipped settings: all chrome, anodised, worn bump on).
+ */
+function steelify(material: THREE.MeshStandardMaterial) {
+  material.envMapIntensity = ENV_ON_STEEL;
+  const paint: PaintUniforms = (material.userData.paint ??= {
+    on: { value: 0 },
+    base: { value: new THREE.Color() },
+    flat: { value: new THREE.Color() },
+  });
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, steel, { uPaint: paint.on, uPaintBase: paint.base, uPaintFlat: paint.flat });
+    // vRestPos / vRestN: position and normal in the figure's own space
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vRestPos; varying vec3 vRestN; uniform mat4 uRootInv;`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        vRestPos = (uRootInv * modelMatrix * vec4(position, 1.0)).xyz;
+        vRestN = mat3(uRootInv) * mat3(modelMatrix) * objectNormal;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        uniform float uPaint; uniform vec3 uPaintBase; uniform vec3 uPaintFlat;
+        uniform sampler2D uBumpTex; uniform float uBump; uniform float uBumpTile; varying vec3 vRestPos; varying vec3 vRestN;
+        // height from the worn-metal photo, projected from three sides; subtracting a blurred copy keeps the scratches and drops the photo's own lighting
+        float wornTap(vec2 uv) {
+          uv *= vec2(1.0, 1.474) * uBumpTile;
+          return texture2D(uBumpTex, uv).g - texture2D(uBumpTex, uv, 5.0).g;
+        }
+        float wornHeight(vec3 p, vec3 w) { return wornTap(p.zy) * w.x + wornTap(p.xz) * w.y + wornTap(p.xy) * w.z; }
+        // how much each of the three projections counts at this point of the surface
+        vec3 triW() { vec3 w = pow(abs(normalize(vRestN)), vec3(4.0)); return w / (w.x + w.y + w.z); }`,
+      )
+      .replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+        // paint: what the map says, masked by how far it is from the bare base coat; the steel sees the plain colour
+        vec3 painted = diffuseColor.rgb; float paintMask = 0.0;
+        if (uPaint > 0.0) {
+          vec3 off = abs(painted - uPaintBase);
+          paintMask = smoothstep(0.03, 0.35, max(off.r, max(off.g, off.b)));
+          diffuseColor.rgb = uPaintFlat;
+        }
+        float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+        // black-anodised chrome: a black mirror, faintly cool, bright only at glancing angles; near-mirror polish
+        diffuseColor.rgb = vec3(0.036, 0.038, 0.046) + vec3(lum) * 0.035;
+        roughnessFactor = clamp(0.055 + roughnessFactor * 0.1, 0.05, 0.16);
+        // the paint on top: its own colour, not metal, matte
+        diffuseColor.rgb = mix(diffuseColor.rgb, painted, paintMask);
+        metalnessFactor = 1.0 - paintMask;
+        roughnessFactor = mix(roughnessFactor, 0.5, paintMask);`,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `#include <normal_fragment_maps>
+        if (uBump > 0.0) {
+          vec3 bw = triW();
+          vec3 bx = vRestPos + dFdx(vRestPos), by = vRestPos + dFdy(vRestPos);
+          vec2 dH = vec2(wornHeight(bx, bw), wornHeight(by, bw)) - wornHeight(vRestPos, bw);
+          vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+          vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+          float det = dot(sx, r1);
+          if (abs(det) > 1e-14) normal = normalize(normal - uBump * (dH.x * r1 + dH.y * r2) / det);
+        }`,
+      );
+  };
+}
+
+/** the scratch photo, once; mirrored so its edges never show a seam */
+let bumpStarted = false;
+function loadBump(anisotropy: number) {
+  if (bumpStarted) return;
+  bumpStarted = true;
+  new THREE.TextureLoader().load(BUMP_MAP, (t) => {
+    t.wrapS = t.wrapT = THREE.MirroredRepeatWrapping;
+    t.anisotropy = anisotropy;
+    steel.uBumpTex.value = t;
+    steel.uBump.value = BUMP_HEIGHT;
+  });
+}
 
 // ---------------------------------------------------------------- the knight
 
 let knightPromise: Promise<THREE.Object3D> | null = null;
 /**
- * The model, stood on stage once: scaled to STAGE_HEIGHT and centred on the
- * origin, every mesh casting and receiving shadow, the room's reflections
- * turned up on the steel (the supplied page's `raw` look: the file's own
- * materials, nothing re-shaded).
+ * The model, stood on stage once, painted: scaled to STAGE_HEIGHT and
+ * centred on the origin, every mesh casting and receiving shadow, every
+ * material made steel. It resolves once the paint maps are on too, so it
+ * never shows bare first.
  */
 function loadKnight(anisotropy: number) {
   if (!knightPromise) {
     const loader = new GLTFLoader();
     loader.setMeshoptDecoder(MeshoptDecoder);
-    knightPromise = loader.loadAsync(HERO_MODEL).then((gltf) => {
+    const textures = new THREE.TextureLoader();
+    const maps = Promise.all(
+      Object.entries(PAINT).map(async ([name, set]) => {
+        const t = await textures.loadAsync(set.src);
+        t.flipY = false; // the glTF UV convention
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = anisotropy;
+        return [name, t] as const;
+      }),
+    );
+    knightPromise = Promise.all([loader.loadAsync(HERO_MODEL), maps]).then(([gltf, painted]) => {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const size = box.getSize(new THREE.Vector3());
@@ -94,14 +237,30 @@ function loadKnight(anisotropy: number) {
       const k = STAGE_HEIGHT / size.y;
       model.scale.setScalar(k);
       model.position.copy(centre).multiplyScalar(-k);
-      model.position.x += HEAD_TO_AXIS;
+      // the bounding box is lopsided (the crown's spikes reach further on one side): moved across so the helmet stands on the turning axis, the screen's centre line
+      const helmet = model.getObjectByName("Helmet");
+      if (helmet) {
+        model.updateMatrixWorld(true);
+        model.position.x -= new THREE.Box3().setFromObject(helmet).getCenter(new THREE.Vector3()).x;
+      }
+      const paintMaps = new Map(painted);
       model.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.castShadow = mesh.receiveShadow = true;
         const mat = mesh.material as THREE.MeshStandardMaterial;
-        for (const map of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) if (map) map.anisotropy = anisotropy;
-        mat.envMapIntensity = ENV_ON_STEEL;
+        steelify(mat);
+        const map = paintMaps.get(mat.name);
+        const set = PAINT[mat.name];
+        if (map && set && mat.map !== map) {
+          const paint = mat.userData.paint as PaintUniforms;
+          paint.flat.value.copy(mat.color);
+          paint.base.value.setRGB(set.base[0] / 255, set.base[1] / 255, set.base[2] / 255, THREE.SRGBColorSpace);
+          paint.on.value = 1;
+          mat.color.set(0xffffff);
+          mat.map = map;
+          mat.needsUpdate = true;
+        }
       });
       return model;
     });
@@ -146,48 +305,60 @@ function lightWithStudio(scene: THREE.Scene, gl: THREE.WebGLRenderer) {
   };
 }
 
+let areaLightsReady = false;
+const initAreaLights = () => {
+  if (areaLightsReady) return;
+  areaLightsReady = true;
+  RectAreaLightUniformsLib.init();
+};
+
 // ---------------------------------------------------------------- the word
 
-/** The word, drawn once into a texture sized to its ink, so tall or deep letters are never cut off. */
-async function drawTitle(text: string, font: string, anisotropy: number) {
+/** The word as a red outline across the frame, drawn at the screen's resolution; returns where its ink landed. */
+async function drawTitle(canvas: HTMLCanvasElement, text: string, font: string, size: Size): Promise<TitleRect> {
   await document.fonts.load(font, text);
-  const canvas = document.createElement("canvas");
+  const dpr = Math.min(window.devicePixelRatio, 2);
+  const { width: W, height: H } = size;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
   const ctx = canvas.getContext("2d")!;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  // measured at the reference size, then scaled to the wanted ink width
+  const ref = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 620);
   ctx.font = font;
-  const m = ctx.measureText(text);
-  const pad = 40;
-  const up = Math.ceil(m.actualBoundingBoxAscent);
-  const down = Math.ceil(m.actualBoundingBoxDescent);
-  const left = Math.ceil(m.actualBoundingBoxLeft);
-  const right = Math.ceil(m.actualBoundingBoxRight);
-  canvas.width = Math.min(left + right + pad * 2, 8192);
-  canvas.height = up + down + pad * 2;
-  ctx.font = font;
+  let m = ctx.measureText(text);
+  const inkW = Math.min(W * TITLE_BOX.wide, H * TITLE_BOX.maxPerHeight);
+  const px = (ref * inkW) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
+  ctx.font = font.replace(`${ref}px`, `${px}px`);
+  m = ctx.measureText(text);
+  const up = m.actualBoundingBoxAscent;
+  const down = m.actualBoundingBoxDescent;
+  const share = titleDown(W / Math.max(1, H));
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
-  ctx.fillStyle = "#ff1a26";
-  ctx.fillText(text, pad + left, pad + up);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = anisotropy;
-  return { texture, aspect: canvas.width / canvas.height };
+  ctx.strokeStyle = TITLE_RED;
+  ctx.lineWidth = TITLE_BOX.outline * W;
+  ctx.lineJoin = "miter";
+  ctx.miterLimit = 4;
+  ctx.strokeText(text, W / 2 - inkW / 2 + m.actualBoundingBoxLeft, H * share + (up - down) / 2);
+  return { w: inkW / W, h: (up + down) / H, down: share };
 }
 
-/** The word fills most of the frame's width behind the figure, a little above centre. */
-function layTitle(mesh: THREE.Mesh, aspect: number, size: Size) {
-  const frame = size.width / Math.max(1, size.height);
-  const dist = homeDistance(frame) - TITLE_Z;
+/** The word's light: a red panel the size of the word, standing where it appears and facing the figure. */
+function layGlow(light: THREE.RectAreaLight, rect: TitleRect, aspect: number) {
+  const dist = homeDistance(aspect) - TITLE_Z;
   const viewH = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * dist;
-  const viewW = viewH * frame;
-  const w = Math.min(viewW * 0.94, viewH * 0.62 * aspect);
-  mesh.scale.set(w, w / aspect, 1);
-  mesh.position.y = homeHeight(frame) + viewH * (0.17 + 0.1 * tall(frame));
+  light.width = viewH * aspect * rect.w;
+  light.height = viewH * rect.h;
+  light.position.set(0, homeHeight(aspect) + viewH * (0.5 - rect.down), TITLE_Z + 0.05);
+  light.lookAt(0, -0.2, 0);
 }
 
 // ---------------------------------------------------------------- the picture
 
 type Picture = { composer: EffectComposer; gtao: GTAOPass };
-/** Scene → ambient occlusion → tone curve, on a multisampled float target (the supplied page's chain). */
+/** Scene → ambient occlusion → tone curve, on a multisampled float target (the supplied page's chain; its bloom is off in this light). */
 function makePicture(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, size: Size, dpr: number): Picture {
   const target = new THREE.WebGLRenderTarget(size.width, size.height, { samples: 4, type: THREE.HalfFloatType });
   const composer = new EffectComposer(gl, target);
@@ -196,14 +367,6 @@ function makePicture(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.
   composer.addPass(new RenderPass(scene, camera));
   const gtao = new GTAOPass(scene, camera, size.width, size.height);
   gtao.updateGtaoMaterial({ radius: 0.1, distanceExponent: 1.4, thickness: 1.2, scale: 1.3, samples: 16 });
-  // no occlusion from the lettering: it is hidden while the pass reads the scene's depth
-  const render = gtao.render.bind(gtao);
-  gtao.render = (...args: Parameters<GTAOPass["render"]>) => {
-    const title = scene.getObjectByName(TITLE_NAME);
-    if (title) title.visible = false;
-    render(...args);
-    if (title) title.visible = true;
-  };
   composer.addPass(gtao);
   composer.addPass(new OutputPass());
   return { composer, gtao };
@@ -302,7 +465,9 @@ type Cast = {
   pivot: THREE.Group | null;
   key: THREE.DirectionalLight | null;
   rim: THREE.PointLight | null;
-  title: THREE.Mesh | null;
+  glow: THREE.RectAreaLight | null;
+  title: TitleRect | null;
+  titleCanvas: HTMLCanvasElement | null;
 };
 /** One frame: the reveal, the sway and the lean after the pointer, the drag and its coast. */
 function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: boolean) {
@@ -324,31 +489,31 @@ function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: b
   if (cast.pivot) {
     cast.pivot.rotation.y += (ty - cast.pivot.rotation.y) * follow;
     cast.pivot.rotation.x += (tx - cast.pivot.rotation.x) * follow;
+    cast.pivot.updateMatrixWorld();
+    steel.uRootInv.value.copy(cast.pivot.matrixWorld).invert();
   }
-  if (cast.title) cast.title.position.x = -pointer.x * 0.08 * (reducedMotion ? 0 : 1); // slight counter-move for depth
+  // the word drifts the other way, for depth
+  if (cast.titleCanvas) cast.titleCanvas.style.transform = `translateX(${(-pointer.x * 0.3 * drift).toFixed(3)}vw)`;
 
   const aspect = cast.size.width / Math.max(1, cast.size.height);
   cast.camera.position.set(0, homeHeight(aspect), homeDistance(aspect));
+  if (cast.glow) {
+    cast.glow.intensity = cast.title ? GLOW_INTENSITY * ease : 0;
+    if (cast.title) layGlow(cast.glow, cast.title, aspect);
+  }
 }
-
-const showTitle = (mesh: THREE.Mesh, texture: THREE.Texture) => {
-  const material = mesh.material as THREE.MeshBasicMaterial;
-  material.map = texture;
-  material.opacity = 1;
-  material.needsUpdate = true;
-};
 
 // ---------------------------------------------------------------- the components
 
 function Stage({
-  title,
-  titleFont,
+  titleRect,
+  titleCanvas,
   reducedMotion,
   compact,
   onReady,
 }: {
-  title: string;
-  titleFont: string;
+  titleRect: RefObject<TitleRect | null>;
+  titleCanvas: RefObject<HTMLCanvasElement | null>;
   reducedMotion: boolean;
   compact: boolean;
   onReady: () => void;
@@ -362,12 +527,13 @@ function Stage({
   const pivot = useRef<THREE.Group>(null);
   const key = useRef<THREE.DirectionalLight>(null);
   const rim = useRef<THREE.PointLight>(null);
-  const titleMesh = useRef<THREE.Mesh>(null);
+  const glow = useRef<THREE.RectAreaLight>(null);
   const motion = useRef<Motion>(newMotion());
   const picture = useRef<Picture | null>(null);
 
   useEffect(() => lightWithStudio(scene, gl), [scene, gl]);
   useEffect(() => listen(gl.domElement, motion.current), [gl]);
+  useEffect(() => loadBump(gl.capabilities.getMaxAnisotropy()), [gl]);
 
   // the picture chain, rebuilt only with the renderer; resized with the frame
   useEffect(() => {
@@ -388,8 +554,7 @@ function Stage({
   useEffect(() => {
     let live = true;
     loadKnight(gl.capabilities.getMaxAnisotropy()).then((model) => {
-      if (!live) return;
-      setKnight(model);
+      if (live) setKnight(model);
     });
     return () => {
       live = false;
@@ -401,36 +566,20 @@ function Stage({
     onReady();
   }, [knight, reducedMotion, onReady]);
 
-  // the word
-  const [word, setWord] = useState<{ texture: THREE.Texture; aspect: number } | null>(null);
-  useEffect(() => {
-    let live = true;
-    let made: THREE.Texture | null = null;
-    drawTitle(title, titleFont, gl.capabilities.getMaxAnisotropy()).then((drawn) => {
-      if (!live) {
-        drawn.texture.dispose();
-        return;
-      }
-      made = drawn.texture;
-      setWord(drawn);
-    });
-    return () => {
-      live = false;
-      made?.dispose();
-    };
-  }, [title, titleFont, gl]);
-  useEffect(() => {
-    if (word && titleMesh.current) {
-      showTitle(titleMesh.current, word.texture);
-      layTitle(titleMesh.current, word.aspect, size);
-    }
-  }, [word, size]);
-
   // priority 1: this draws the frame (through the picture chain) instead of the default render
   useFrame((state, delta) => {
     act(
       motion.current,
-      { camera, size, pivot: pivot.current, key: key.current, rim: rim.current, title: titleMesh.current },
+      {
+        camera,
+        size,
+        pivot: pivot.current,
+        key: key.current,
+        rim: rim.current,
+        glow: glow.current,
+        title: titleRect.current,
+        titleCanvas: titleCanvas.current,
+      },
       Math.min(delta, 0.05),
       state.clock.elapsedTime,
       reducedMotion,
@@ -442,7 +591,6 @@ function Stage({
   const shadowMap = compact ? 2048 : 4096;
   return (
     <>
-      <color attach="background" args={[BACKDROP]} />
       {/* the key fades in once the model is ready */}
       <directionalLight
         ref={key}
@@ -457,12 +605,8 @@ function Stage({
         <orthographicCamera attach="shadow-camera" args={[-2, 2, 2, -2, 0.5, 16]} />
       </directionalLight>
       <pointLight ref={rim} color={RED} intensity={0} distance={12} decay={1.6} position={[2.6, 0.6, -2.2]} />
-
-      {/* the big word, behind the figure */}
-      <mesh ref={titleMesh} name={TITLE_NAME} position={[0, 0, TITLE_Z]}>
-        <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-      </mesh>
+      {/* the word as a light; only the knight is lit, the word itself is flat colour on its own canvas */}
+      <rectAreaLight ref={glow} args={[0xff1a26, 0, 4, 1.4]} />
 
       <group ref={pivot} position={[0, DROP, 0]}>
         {knight ? <primitive object={knight} /> : null}
@@ -480,7 +624,7 @@ export function HeroScene({
 }: {
   /** the big word behind the figure */
   title: string;
-  /** a canvas font shorthand for it, e.g. "400 620px 'Family'" */
+  /** a canvas font shorthand for it at a reference size, e.g. "400 620px 'Family'" */
   titleFont: string;
   reducedMotion: boolean;
   /** false while the hero is off screen: no frames are drawn */
@@ -489,17 +633,57 @@ export function HeroScene({
 }) {
   // phones: a lighter picture (smaller shadow map, lower pixel ratio)
   const compact = useMemo(() => window.matchMedia("(max-width: 767px), (pointer: coarse)").matches, []);
+  const frame = useRef<HTMLDivElement>(null);
+  const titleCanvas = useRef<HTMLCanvasElement>(null);
+  const titleRect = useRef<TitleRect | null>(null);
+  initAreaLights();
+
+  // the word, redrawn whenever the frame changes size
+  useEffect(() => {
+    const el = frame.current;
+    const canvas = titleCanvas.current;
+    if (!el || !canvas) return;
+    let live = true;
+    let drawn = "";
+    const draw = () => {
+      const size = { width: el.clientWidth, height: el.clientHeight };
+      const key = `${size.width}x${size.height}@${window.devicePixelRatio}`;
+      if (!size.width || !size.height || key === drawn) return;
+      drawn = key;
+      drawTitle(canvas, title, titleFont, size).then((rect) => {
+        if (live) titleRect.current = rect;
+      });
+    };
+    draw();
+    const watch = new ResizeObserver(draw);
+    watch.observe(el);
+    return () => {
+      live = false;
+      watch.disconnect();
+    };
+  }, [title, titleFont]);
+
   return (
-    <Canvas
-      // the rotation is given so the camera keeps looking straight ahead (left out, it would be aimed at the origin)
-      camera={{ position: [0, CAMERA_Y, HOME_DISTANCE], rotation: [0, 0, 0], fov: FOV, near: 0.1, far: 50 }}
-      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
-      shadows="percentage"
-      dpr={compact ? [1, 1.5] : [1, 2]}
-      frameloop={running ? "always" : "never"}
-      style={{ background: BACKDROP }}
-    >
-      <Stage title={title} titleFont={titleFont} reducedMotion={reducedMotion} compact={compact} onReady={onReady} />
-    </Canvas>
+    <div ref={frame} className="absolute inset-0">
+      <canvas ref={titleCanvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+      <Canvas
+        // the rotation is given so the camera keeps looking straight ahead (left out, it would be aimed at the origin)
+        camera={{ position: [0, CAMERA_Y, HOME_DISTANCE], rotation: [0, 0, 0], fov: FOV, near: 0.1, far: 50 }}
+        gl={{
+          antialias: true,
+          alpha: true,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
+          toneMappingExposure: 1.05,
+        }}
+        onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
+        shadows="percentage"
+        dpr={compact ? [1, 1.5] : [1, 2]}
+        frameloop={running ? "always" : "never"}
+        style={{ position: "absolute", inset: 0 }}
+      >
+        <Stage titleRect={titleRect} titleCanvas={titleCanvas} reducedMotion={reducedMotion} compact={compact} onReady={onReady} />
+      </Canvas>
+    </div>
   );
 }

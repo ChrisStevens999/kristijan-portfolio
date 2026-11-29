@@ -664,6 +664,28 @@ Requested: the supplied hero takes the place of the homepage's opening animation
 
 ---
 
+# 2026-11-29
+
+## Phase 2 — Homepage: the new Rose Knight hero
+
+### Changes
+
+- The homepage hero is swapped for the newer supplied design (rose-knight-portfolio.zip): the knight in black-anodised chrome with fine worn-metal scratches and a hand-painted graffiti layer, in front of the word "PORTFOLIO" as a thin red outline on a dark plastic texture. The word is also a red area light on the figure. The "Chris Stevens" mark (Cattedrale, red) sits top left and the menu (Projects, About, Contact, © 2026, Neue Haas Display) top right, sized in vw from the 1920 × 1080 design, with fixed sizes on phones.
+- The steel look is made in the hero's shader from the model's plain materials; the paint maps sit on top wherever they differ from their bare base coat.
+- Kept from the site's port: facing the viewer with the helmet on the centre line (now measured from the helmet itself), the portrait framing on phones, no wheel zoom (the wheel scrolls the page), drawing only while on screen.
+- The supplied design has no film grain, vignette, "Scroll" cue or "Drag to spin" hint, so they are gone.
+- scripts/build-home-hero-assets.mjs builds the new model (Draco to meshopt, 2.2 MB), the paint maps (lossless WebP), the scratch photo and the background.
+
+### Reason
+
+Requested: swap the whole hero for the new export.
+
+### Status
+
+✅ Complete
+
+---
+
 # Future Entries
 
 ## 2026-10-07 — About teaser refinement
