@@ -24,7 +24,7 @@ import { neueHaasDisplay } from "@/components/home-hero/fonts";
  * wide screen, so it scales with the window as the design does; larger on
  * phones, where the lines would otherwise be too small to read): Benzin
  * Medium with a cap height of 75 px there, the lines 110.5 px apart, the
- * last line's baseline 156 px above the foot, the white line's 34 px.
+ * last line's baseline 156 px above the foot, the white line's 34 px (set 35% smaller than the design's, on request).
  */
 const LINES: { text: string; side: "left" | "right"; inset: number }[] = [
   // where the line stands in the design, from its own edge of the page, in --u (the design's ink edge less the letter's side bearing)
@@ -136,7 +136,7 @@ export function Disciplines() {
         )}
       </motion.ul>
       <p
-        className={`${neueHaasDisplay.className} absolute inset-x-0 bottom-[calc(var(--u)*1.415)] text-center text-[max(12px,calc(var(--u)*1.85))] leading-none font-medium text-white max-[720px]:bottom-[calc(var(--u)*1.415+14svh)]`}
+        className={`${neueHaasDisplay.className} absolute inset-x-0 bottom-[calc(var(--u)*1.522)] text-center text-[max(8px,calc(var(--u)*1.2025))] leading-none font-medium text-white max-[720px]:bottom-[calc(var(--u)*1.522+14svh)]`}
       >
         creating what people remember...
       </p>
