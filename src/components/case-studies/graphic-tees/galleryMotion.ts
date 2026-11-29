@@ -46,3 +46,7 @@ export const GUTTER = 0.046; // × stage height
 /** In the reference the card is 45.8% of the (portrait) stage width — on a
  *  narrow phone the card shrinks to keep that, so the side columns peek in. */
 export const MAX_CARD_WIDTH = 0.458; // × stage width
+/** Below this stage width (a phone) the gallery is one column of larger cards… */
+export const PHONE_WIDTH = 768;
+/** …each up to this share of the stage width, the column centred. */
+export const PHONE_CARD_WIDTH = 0.8; // × stage width

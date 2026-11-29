@@ -13,6 +13,8 @@ import {
   GUTTER,
   glide,
   MAX_CARD_WIDTH,
+  PHONE_CARD_WIDTH,
+  PHONE_WIDTH,
   ROWS_PER_CYCLE,
 } from "./galleryMotion";
 import { Sequences } from "./gallerySequences";
@@ -31,9 +33,11 @@ type Layout = {
 };
 
 function layoutFor(width: number, height: number): Layout {
+  // a phone gets one column of larger cards, easier to look at than three narrow ones
+  const phone = width < PHONE_WIDTH;
   const cardH = Math.min(
     CARD_HEIGHT * height,
-    (MAX_CARD_WIDTH * width) / CARD_ASPECT,
+    ((phone ? PHONE_CARD_WIDTH : MAX_CARD_WIDTH) * width) / CARD_ASPECT,
   );
   const cardW = cardH * CARD_ASPECT;
   const gutter = (GUTTER / CARD_HEIGHT) * cardH;
@@ -45,9 +49,9 @@ function layoutFor(width: number, height: number): Layout {
     cardH,
     pitchY: cardH + gutter,
     pitchX,
-    // trying 3 columns, like the reference (was: as many as fill the width —
-    // Math.max(1, Math.ceil((width / 2 - cardW / 2) / pitchX)))
-    side: 1,
+    // 3 columns, like the reference (was: as many as fill the width —
+    // Math.max(1, Math.ceil((width / 2 - cardW / 2) / pitchX))); one on a phone
+    side: phone ? 0 : 1,
   };
 }
 
@@ -64,7 +68,8 @@ function rowWindow(centre: number, l: Layout) {
 /**
  * "Shirts in the real world": columns of mockup photos gliding upward in
  * the reference clip's rhythm — 3 cards per 4 s, slow-fast-long-settle,
- * staggered left to right — forever, in random order.
+ * staggered left to right — forever, in random order. Three columns; on a
+ * phone, one column of larger cards.
  */
 export function RealWorldGallery({
   photos,
