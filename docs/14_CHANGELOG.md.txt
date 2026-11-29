@@ -686,6 +686,26 @@ Requested: swap the whole hero for the new export.
 
 ---
 
+# 2026-11-29
+
+## Phase 2 — Homepage: the disciplines screen, the knight running into it
+
+### Changes
+
+- The "Curated / Selected Work" title screen after the hero is replaced by the supplied disciplines screen: Art Direction, Illustration, Graphic Design, Apparel Design, Brand Design in red Benzin Medium, set alternately from the left and right edges low on black, and "creating what people remember..." in white Neue Haas Display at the foot. Measured from the 2000 × 1125 design and scaled with the window (larger on phones). The lines slide in from their own side.
+- The hero's knight no longer stops at the hero's foot: its canvas runs 40% of a screen further down, framed exactly as before for the hero, and the bust fades out over the top of the disciplines screen; the plastic texture fades to the same black. On a phone the whole bust fits in the hero, so it fades out just above its foot instead.
+- "PORTFOLIO" is set to the supplied lettering's own letter positions, outlined round the letters together.
+
+### Reason
+
+Requested.
+
+### Status
+
+✅ Complete
+
+---
+
 # Future Entries
 
 ## 2026-10-07 — About teaser refinement

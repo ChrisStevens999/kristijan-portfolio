@@ -17,6 +17,8 @@ const MODEL = "/home-hero/knight.glb";
 const TITLE = "PORTFOLIO";
 /** the word's red (HeroScene's TITLE_RED), also the mark's */
 const RED = "#fc2d2d";
+/** how far the knight runs on into the next screen, as a share of the hero's height (it fades out over that distance) */
+const BLEED = 0.4;
 
 /**
  * The homepage's opening, from the supplied design (rose-knight-portfolio.zip):
@@ -26,13 +28,15 @@ const RED = "#fc2d2d";
  * window; phones get fixed sizes.
  *
  * It is a section of the page, the first snap stop, and the page scrolls on
- * from it; the mark and menu scroll away with it. The scene draws only while
- * the hero is on screen. Until the model is up the screen is the hero's own
+ * from it; the mark and menu scroll away with it. The knight is not cut off
+ * at its foot: it runs on into the top of the next screen (the disciplines,
+ * on black), fading out, while the hero's plastic texture fades to that
+ * black. The scene draws only while some of it is on screen. Until the model is up the screen is the hero's own
  * black with a "Loading" line, so the first paint is already the hero.
  */
 export function HomeHero() {
-  const section = useRef<HTMLElement>(null);
-  const onScreen = useInView(section);
+  const stage = useRef<HTMLDivElement>(null);
+  const onScreen = useInView(stage);
   const reducedMotion = Boolean(useReducedMotion());
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -44,12 +48,22 @@ export function HomeHero() {
 
   return (
     <section
-      ref={section}
       aria-label="Portfolio: a knight in black chrome, painted with graffiti and crowned with roses, in 3D"
-      className={`${neueHaasDisplay.className} relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
+      className={`${neueHaasDisplay.className} relative h-[100svh] w-full z-10 snap-start snap-always overflow-x-clip bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
       style={{ backgroundImage: "url('/home-hero/bg-plastic.webp')" }}
     >
-      <HeroScene title={TITLE} titleFamily={cattedrale.style.fontFamily} reducedMotion={reducedMotion} running={onScreen} onReady={onReady} />
+      {/* the plastic texture fades to the next screen's black, under the knight */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-linear-to-b from-transparent to-black" />
+      <div ref={stage} className="absolute inset-x-0 top-0" style={{ height: `${(1 + BLEED) * 100}%` }}>
+        <HeroScene
+          title={TITLE}
+          titleFamily={cattedrale.style.fontFamily}
+          bleed={BLEED}
+          reducedMotion={reducedMotion}
+          running={onScreen}
+          onReady={onReady}
+        />
+      </div>
 
       <Link
         href="/"

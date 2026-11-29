@@ -104,6 +104,24 @@ const tall = (aspect: number) => THREE.MathUtils.clamp((FULL_VIEW_ASPECT - aspec
 /** …and looks from lower down, which lifts the head into the tall frame's upper half (the word is lifted with it) */
 const homeHeight = (aspect: number) => CAMERA_Y - 0.45 * tall(aspect);
 const titleDown = (aspect: number) => TITLE_BOX.down - 0.1 * tall(aspect);
+/** how far down the frame the foot of the bust lands, in frame heights (beyond 1 it is below the frame) */
+const bustFoot = (aspect: number) =>
+  0.5 + (homeHeight(aspect) - (DROP - STAGE_HEIGHT / 2)) / (2 * homeDistance(aspect) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+
+/**
+ * The knight fades out towards the foot of the bust, so its flat underside
+ * never shows. In a wide frame the foot lies below the hero, and the fade
+ * runs over the bleed into the next screen; a tall (phone) frame shows the
+ * whole bust, and it fades out just above its foot instead. As a CSS mask
+ * over the scene, whose height is the hero's × (1 + bleed).
+ */
+function fadeMask(aspect: number, bleed: number) {
+  const end = Math.min(bustFoot(aspect) + 0.03, 1 + bleed);
+  const start = Math.max(end - 0.37, Math.min(1, end - 0.12));
+  const at = (t: number) => `${(((start + (end - start) * t) / (1 + bleed)) * 100).toFixed(3)}%`;
+  // eased, so the end leaves no edge
+  return `linear-gradient(to bottom, #000 ${at(0)}, rgba(0,0,0,0.6) ${at(0.3)}, rgba(0,0,0,0.25) ${at(0.6)}, rgba(0,0,0,0.06) ${at(0.82)}, transparent ${at(0.97)})`;
+}
 
 // ---------------------------------------------------------------- the steel
 
@@ -493,7 +511,9 @@ const startReveal = (motion: Motion, reducedMotion: boolean) => {
 
 type Cast = {
   camera: THREE.PerspectiveCamera;
+  /** the hero's frame, which the picture is composed for; the canvas runs on below it by bleed × its height */
   size: Size;
+  bleed: number;
   pivot: THREE.Group | null;
   key: THREE.DirectionalLight | null;
   rim: THREE.PointLight | null;
@@ -529,6 +549,13 @@ function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: b
 
   const aspect = cast.size.width / Math.max(1, cast.size.height);
   cast.camera.position.set(0, homeHeight(aspect), homeDistance(aspect));
+  // framed for the hero, with the view carried on below it over the bleed (the knight's lower half runs down into the next screen)
+  const view = cast.camera.view;
+  const fullHeight = cast.size.height * (1 + cast.bleed);
+  if (cast.camera.aspect !== aspect || !view || view.fullWidth !== cast.size.width || view.fullHeight !== cast.size.height || view.height !== fullHeight) {
+    cast.camera.aspect = aspect;
+    cast.camera.setViewOffset(cast.size.width, cast.size.height, 0, 0, cast.size.width, fullHeight); // also updates the projection
+  }
   if (cast.glow) {
     cast.glow.intensity = cast.title ? GLOW_INTENSITY * ease : 0;
     if (cast.title) layGlow(cast.glow, cast.title, aspect);
@@ -540,12 +567,14 @@ function act(motion: Motion, cast: Cast, dt: number, t: number, reducedMotion: b
 function Stage({
   titleRect,
   titleCanvas,
+  bleed,
   reducedMotion,
   compact,
   onReady,
 }: {
   titleRect: RefObject<TitleRect | null>;
   titleCanvas: RefObject<HTMLCanvasElement | null>;
+  bleed: number;
   reducedMotion: boolean;
   compact: boolean;
   onReady: () => void;
@@ -604,7 +633,8 @@ function Stage({
       motion.current,
       {
         camera,
-        size,
+        size: { width: size.width, height: size.height / (1 + bleed) },
+        bleed,
         pivot: pivot.current,
         key: key.current,
         rim: rim.current,
@@ -650,6 +680,7 @@ function Stage({
 export function HeroScene({
   title,
   titleFamily,
+  bleed,
   reducedMotion,
   running,
   onReady,
@@ -658,6 +689,13 @@ export function HeroScene({
   title: string;
   /** its font family, as CSS names it (the letters are set at regular weight) */
   titleFamily: string;
+  /**
+   * How far the knight runs on below the hero, as a share of the hero's
+   * height. The scene fills its parent, which is the hero plus this much
+   * (see HomeHero); the picture is framed for the hero alone, and over the
+   * bleed the knight fades out.
+   */
+  bleed: number;
   reducedMotion: boolean;
   /** false while the hero is off screen: no frames are drawn */
   running: boolean;
@@ -668,6 +706,7 @@ export function HeroScene({
   const frame = useRef<HTMLDivElement>(null);
   const titleCanvas = useRef<HTMLCanvasElement>(null);
   const titleRect = useRef<TitleRect | null>(null);
+  const [aspect, setAspect] = useState(16 / 9);
   initAreaLights();
 
   // the word, redrawn whenever the frame changes size
@@ -678,10 +717,11 @@ export function HeroScene({
     let live = true;
     let drawn = "";
     const draw = () => {
-      const size = { width: el.clientWidth, height: el.clientHeight };
+      const size = { width: el.clientWidth, height: Math.round(el.clientHeight / (1 + bleed)) };
       const key = `${size.width}x${size.height}@${window.devicePixelRatio}`;
       if (!size.width || !size.height || key === drawn) return;
       drawn = key;
+      setAspect(size.width / size.height);
       drawTitle(canvas, title, titleFamily, size).then((rect) => {
         if (live) titleRect.current = rect;
       });
@@ -693,11 +733,14 @@ export function HeroScene({
       live = false;
       watch.disconnect();
     };
-  }, [title, titleFamily]);
+  }, [title, titleFamily, bleed]);
 
+  // the hero's share of the frame (the word's canvas); the knight fades out towards the foot of the bust
+  const hero = `${(100 / (1 + bleed)).toFixed(3)}%`;
+  const fade = fadeMask(aspect, bleed);
   return (
     <div ref={frame} className="absolute inset-0">
-      <canvas ref={titleCanvas} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+      <canvas ref={titleCanvas} aria-hidden className="pointer-events-none absolute inset-x-0 top-0 w-full" style={{ height: hero }} />
       <Canvas
         // the rotation is given so the camera keeps looking straight ahead (left out, it would be aimed at the origin)
         camera={{ position: [0, CAMERA_Y, HOME_DISTANCE], rotation: [0, 0, 0], fov: FOV, near: 0.1, far: 50 }}
@@ -712,9 +755,16 @@ export function HeroScene({
         shadows="percentage"
         dpr={compact ? [1, 1.5] : [1, 2]}
         frameloop={running ? "always" : "never"}
-        style={{ position: "absolute", inset: 0 }}
+        style={{ position: "absolute", inset: 0, maskImage: fade, WebkitMaskImage: fade }}
       >
-        <Stage titleRect={titleRect} titleCanvas={titleCanvas} reducedMotion={reducedMotion} compact={compact} onReady={onReady} />
+        <Stage
+          titleRect={titleRect}
+          titleCanvas={titleCanvas}
+          bleed={bleed}
+          reducedMotion={reducedMotion}
+          compact={compact}
+          onReady={onReady}
+        />
       </Canvas>
     </div>
   );
