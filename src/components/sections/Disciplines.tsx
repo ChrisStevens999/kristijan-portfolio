@@ -111,7 +111,7 @@ export function Disciplines() {
     <div
       aria-label="Disciplines"
       role="group"
-      className="relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-[#000] [--u:1.6vw] min-[721px]:[--u:1vw]"
+      className="relative h-[100svh] w-full overflow-hidden bg-[#000] [--u:1.6vw] min-[721px]:[--u:1vw]"
     >
       {/* the lines: 5.068u type, 5.525u apart; the last baseline 7.8u above the foot */}
       <motion.ul

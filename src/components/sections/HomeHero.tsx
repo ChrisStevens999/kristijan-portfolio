@@ -76,7 +76,7 @@ export function HomeHero() {
   return (
     <section
       aria-label="Portfolio: a knight in black chrome, painted with graffiti and crowned with roses, in 3D"
-      className={`${neueHaasDisplay.className} relative h-[100svh] w-full z-10 snap-start snap-always overflow-x-clip bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
+      className={`${neueHaasDisplay.className} relative h-[100svh] w-full z-10 snap-start overflow-x-clip [scroll-margin-bottom:100svh] bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
       style={{ backgroundImage: "url('/home-hero/bg-plastic.webp')" }}
     >
       {/* the plastic texture darkens from mid-screen to the next screen's pure black, under the word and the knight (the curve measured from the supplied design) */}
