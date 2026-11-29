@@ -13,9 +13,8 @@ const HeroScene = dynamic(() => import("@/components/home-hero/HeroScene").then(
 
 /** kept in step with HeroScene's HERO_MODEL (not imported from it: that would pull three.js into this chunk) */
 const MODEL = "/home-hero/knight.glb";
-/** the big word behind the figure, and its lettering as a canvas font at a reference size */
+/** the big word behind the figure (in Cattedrale) */
 const TITLE = "PORTFOLIO";
-const TITLE_FONT = `400 620px ${cattedrale.style.fontFamily}`;
 /** the word's red (HeroScene's TITLE_RED), also the mark's */
 const RED = "#fc2d2d";
 
@@ -50,7 +49,7 @@ export function HomeHero() {
       className={`${neueHaasDisplay.className} relative h-[100svh] w-full snap-start snap-always overflow-hidden bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
       style={{ backgroundImage: "url('/home-hero/bg-plastic.webp')" }}
     >
-      <HeroScene title={TITLE} titleFont={TITLE_FONT} reducedMotion={reducedMotion} running={onScreen} onReady={onReady} />
+      <HeroScene title={TITLE} titleFamily={cattedrale.style.fontFamily} reducedMotion={reducedMotion} running={onScreen} onReady={onReady} />
 
       <Link
         href="/"

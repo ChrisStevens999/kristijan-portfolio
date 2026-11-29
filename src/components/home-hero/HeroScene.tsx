@@ -314,9 +314,94 @@ const initAreaLights = () => {
 
 // ---------------------------------------------------------------- the word
 
+/** the clear space between neighbouring letters of the word, in ems */
+const LETTER_GAP = 0.07;
+/** the size the letters are measured at */
+const SPACING_PX = 300;
+
+type Spacing = { at: number[]; left: number; right: number; up: number; down: number };
+const spacings = new Map<string, Spacing>();
+/**
+ * Where each letter of the word starts, in ems, so neighbours keep the same
+ * clear space between them. The font's own kerning packs these blackletter
+ * capitals so tight their outlines cross; instead each letter's ink is
+ * traced row by row and the next one is set LETTER_GAP clear of it at its
+ * nearest point (diagonals included), so even a swash such as the L's tail
+ * runs under its neighbour without touching it. Also the ink's extent, in
+ * ems from the first letter's origin and the baseline.
+ */
+function spaceLetters(text: string, family: string): Spacing {
+  const key = `${family}|${text}`;
+  const known = spacings.get(key);
+  if (known) return known;
+  const font = `400 ${SPACING_PX}px ${family}`;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  const letters = [...text].map((ch) => {
+    ctx.font = font;
+    const m = ctx.measureText(ch);
+    const pad = Math.ceil(SPACING_PX * 0.1);
+    const ox = Math.round(pad + m.actualBoundingBoxLeft);
+    const oy = Math.round(pad + m.actualBoundingBoxAscent);
+    canvas.width = Math.ceil(m.actualBoundingBoxLeft + m.actualBoundingBoxRight) + pad * 2;
+    canvas.height = Math.ceil(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) + pad * 2;
+    ctx.font = font; // resizing the canvas resets it
+    ctx.fillText(ch, ox, oy);
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // per pixel row (from the baseline): the ink's leftmost and rightmost edge (from the letter's origin)
+    const rowLeft = new Map<number, number>();
+    const rowRight = new Map<number, number>();
+    for (let y = 0; y < height; y++) {
+      let l = -1;
+      let r = -1;
+      for (let x = 0; x < width; x++) {
+        if (data[(y * width + x) * 4 + 3] > 40) {
+          if (l < 0) l = x;
+          r = x;
+        }
+      }
+      if (l >= 0) {
+        rowLeft.set(y - oy, l - ox);
+        rowRight.set(y - oy, r + 1 - ox);
+      }
+    }
+    return { m, rowLeft, rowRight };
+  });
+  const gap = LETTER_GAP * SPACING_PX;
+  const band = Math.ceil(gap);
+  const at = [0];
+  for (let i = 1; i < letters.length; i++) {
+    const a = letters[i - 1];
+    const b = letters[i];
+    let need = a.m.width; // no ink rows in common (a space): the plain advance
+    let found = false;
+    for (const [y, r] of a.rowRight) {
+      for (let dy = -band; dy <= band; dy++) {
+        const l = b.rowLeft.get(y + dy);
+        if (l === undefined) continue;
+        const clear = r - l + Math.sqrt(Math.max(0, gap * gap - dy * dy));
+        need = found ? Math.max(need, clear) : clear;
+        found = true;
+      }
+    }
+    at.push(at[i - 1] + need);
+  }
+  const first = letters[0].m;
+  const last = letters[letters.length - 1].m;
+  const spacing: Spacing = {
+    at: at.map((x) => x / SPACING_PX),
+    left: -first.actualBoundingBoxLeft / SPACING_PX,
+    right: (at[at.length - 1] + last.actualBoundingBoxRight) / SPACING_PX,
+    up: Math.max(...letters.map((l) => l.m.actualBoundingBoxAscent)) / SPACING_PX,
+    down: Math.max(...letters.map((l) => l.m.actualBoundingBoxDescent)) / SPACING_PX,
+  };
+  spacings.set(key, spacing);
+  return spacing;
+}
+
 /** The word as a red outline across the frame, drawn at the screen's resolution; returns where its ink landed. */
-async function drawTitle(canvas: HTMLCanvasElement, text: string, font: string, size: Size): Promise<TitleRect> {
-  await document.fonts.load(font, text);
+async function drawTitle(canvas: HTMLCanvasElement, text: string, family: string, size: Size): Promise<TitleRect> {
+  await document.fonts.load(`400 ${SPACING_PX}px ${family}`, text);
   const dpr = Math.min(window.devicePixelRatio, 2);
   const { width: W, height: H } = size;
   canvas.width = Math.round(W * dpr);
@@ -324,25 +409,22 @@ async function drawTitle(canvas: HTMLCanvasElement, text: string, font: string, 
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
-  // measured at the reference size, then scaled to the wanted ink width
-  const ref = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 620);
-  ctx.font = font;
-  let m = ctx.measureText(text);
+  // set in ems, then scaled to the wanted ink width
+  const s = spaceLetters(text, family);
   const inkW = Math.min(W * TITLE_BOX.wide, H * TITLE_BOX.maxPerHeight);
-  const px = (ref * inkW) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight);
-  ctx.font = font.replace(`${ref}px`, `${px}px`);
-  m = ctx.measureText(text);
-  const up = m.actualBoundingBoxAscent;
-  const down = m.actualBoundingBoxDescent;
+  const px = inkW / (s.right - s.left);
   const share = titleDown(W / Math.max(1, H));
+  const x0 = W / 2 - inkW / 2 - s.left * px;
+  const baseline = H * share + ((s.up - s.down) * px) / 2;
+  ctx.font = `400 ${px}px ${family}`;
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
   ctx.strokeStyle = TITLE_RED;
   ctx.lineWidth = TITLE_BOX.outline * W;
   ctx.lineJoin = "miter";
   ctx.miterLimit = 4;
-  ctx.strokeText(text, W / 2 - inkW / 2 + m.actualBoundingBoxLeft, H * share + (up - down) / 2);
-  return { w: inkW / W, h: (up + down) / H, down: share };
+  [...text].forEach((ch, i) => ctx.strokeText(ch, x0 + s.at[i] * px, baseline));
+  return { w: inkW / W, h: ((s.up + s.down) * px) / H, down: share };
 }
 
 /** The word's light: a red panel the size of the word, standing where it appears and facing the figure. */
@@ -617,15 +699,15 @@ function Stage({
 
 export function HeroScene({
   title,
-  titleFont,
+  titleFamily,
   reducedMotion,
   running,
   onReady,
 }: {
   /** the big word behind the figure */
   title: string;
-  /** a canvas font shorthand for it at a reference size, e.g. "400 620px 'Family'" */
-  titleFont: string;
+  /** its font family, as CSS names it (the letters are set at regular weight) */
+  titleFamily: string;
   reducedMotion: boolean;
   /** false while the hero is off screen: no frames are drawn */
   running: boolean;
@@ -650,7 +732,7 @@ export function HeroScene({
       const key = `${size.width}x${size.height}@${window.devicePixelRatio}`;
       if (!size.width || !size.height || key === drawn) return;
       drawn = key;
-      drawTitle(canvas, title, titleFont, size).then((rect) => {
+      drawTitle(canvas, title, titleFamily, size).then((rect) => {
         if (live) titleRect.current = rect;
       });
     };
@@ -661,7 +743,7 @@ export function HeroScene({
       live = false;
       watch.disconnect();
     };
-  }, [title, titleFont]);
+  }, [title, titleFamily]);
 
   return (
     <div ref={frame} className="absolute inset-0">
