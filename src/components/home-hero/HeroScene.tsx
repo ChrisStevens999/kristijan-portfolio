@@ -594,6 +594,18 @@ function Stage({
 
   useEffect(() => lightWithStudio(scene, gl), [scene, gl]);
   useEffect(() => listen(gl.domElement, motion.current), [gl]);
+  // if the browser takes the GPU context away the canvas would show blank (white, in some browsers): it is hidden until the context is back
+  useEffect(() => {
+    const el = gl.domElement;
+    const lost = () => (el.style.visibility = "hidden");
+    const back = () => (el.style.visibility = "");
+    el.addEventListener("webglcontextlost", lost);
+    el.addEventListener("webglcontextrestored", back);
+    return () => {
+      el.removeEventListener("webglcontextlost", lost);
+      el.removeEventListener("webglcontextrestored", back);
+    };
+  }, [gl]);
   useEffect(() => loadBump(gl.capabilities.getMaxAnisotropy()), [gl]);
 
   // the picture chain, rebuilt only with the renderer; resized with the frame

@@ -19,6 +19,9 @@ const TITLE = "PORTFOLIO";
 const RED = "#fc2d2d";
 /** how far the knight runs on into the next screen, as a share of the hero's height (it fades out over that distance) */
 const BLEED = 0.4;
+/** how the plastic texture darkens towards the foot of the hero: untouched to 42%, from 85% the site's black (#080808, the next screen's) */
+const DARKEN =
+  "linear-gradient(to bottom, transparent 42%, rgba(8,8,8,0.07) 45%, rgba(8,8,8,0.18) 50%, rgba(8,8,8,0.34) 55%, rgba(8,8,8,0.47) 60%, rgba(8,8,8,0.67) 65%, rgba(8,8,8,0.77) 70%, rgba(8,8,8,0.88) 75%, rgba(8,8,8,0.97) 80%, #080808 85%)";
 
 /**
  * The homepage's opening, from the supplied design (rose-knight-portfolio.zip):
@@ -52,8 +55,8 @@ export function HomeHero() {
       className={`${neueHaasDisplay.className} relative h-[100svh] w-full z-10 snap-start snap-always overflow-x-clip bg-[#060606] bg-cover bg-center bg-no-repeat text-[12px] leading-none font-medium text-white uppercase min-[721px]:text-[1.14vw]`}
       style={{ backgroundImage: "url('/home-hero/bg-plastic.webp')" }}
     >
-      {/* the plastic texture fades to the next screen's black, under the knight */}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[22%] bg-linear-to-b from-transparent to-black" />
+      {/* the plastic texture darkens from mid-screen to the next screen's pure black, under the word and the knight (the curve measured from the supplied design) */}
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: DARKEN }} />
       <div ref={stage} className="absolute inset-x-0 top-0" style={{ height: `${(1 + BLEED) * 100}%` }}>
         <HeroScene
           title={TITLE}
