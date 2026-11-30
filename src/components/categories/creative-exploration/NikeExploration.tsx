@@ -1,18 +1,18 @@
 import Image from "next/image";
 
+import { ShoeHero } from "@/components/categories/creative-exploration/ShoeHero";
 import { LoopingVideo } from "@/components/ui/LoopingVideo";
 import { nike, type Still } from "@/content/creative-exploration";
 
 /**
- * The Nike Air Jordan 1 redesign, from the supplied board: the film first,
- * one screen of black with the portrait film standing in its middle (its
- * own ground is black, so it has no visible edge), then the stills as one
- * gapless mosaic in a column:
+ * The Nike Air Jordan 1 redesign, from the supplied board: first one screen
+ * of black with the shoe in 3D turning in it (see ShoeHero), then the stills
+ * as one gapless mosaic in a column:
  *
  *  - two columns, a tall photo over a square in each (the held shoe's camo
  *    runs on into the pattern below it; both columns come out the same
  *    height, 16/9 + 1 column widths);
- *  - a black panel beside the statement;
+ *  - the turntable film, in the board's black panel, beside the statement;
  *  - the portrait, cropped to the board's frame, beside the shoe on blue
  *    (still to come: a black panel holds its place);
  *  - four full-width photos.
@@ -38,9 +38,7 @@ export function NikeExploration() {
         {nike.title}
       </h2>
 
-      <div className="relative h-[100svh] w-full">
-        <LoopingVideo src={nike.film.src} poster={nike.film.poster} alt={nike.film.alt} className="absolute inset-0 h-full w-full object-contain" />
-      </div>
+      <ShoeHero label={nike.model.alt} />
 
       <div className={COLUMN}>
         <div className="grid grid-cols-2">
@@ -54,7 +52,10 @@ export function NikeExploration() {
         </div>
 
         <div className="grid grid-cols-2">
-          <div aria-hidden className="bg-[#000]" />
+          {/* the film fills the panel: both are 9:16 */}
+          <div className="relative bg-[#000]">
+            <LoopingVideo src={nike.film.src} poster={nike.film.poster} alt={nike.film.alt} className="absolute inset-0 h-full w-full object-cover" />
+          </div>
           <Photo still={nike.statement} sizes={HALF} />
         </div>
 

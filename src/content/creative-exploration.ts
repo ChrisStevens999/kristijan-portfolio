@@ -14,6 +14,10 @@ const still = (name: string, width: number, height: number, alt: string): Still 
 
 export const nike = {
   title: "Air Jordan 1, Miami",
+  /** the hero (built by scripts/build-creative-nike-shoe.mjs; the path lives in ShoeScene) */
+  model: {
+    alt: "The redesigned Air Jordan 1 in 3D, hot pink, teal and black, turning slowly in the dark; drag to turn it",
+  },
   film: {
     src: `${DIR}/film.mp4`,
     poster: `${DIR}/film-poster.webp`,
