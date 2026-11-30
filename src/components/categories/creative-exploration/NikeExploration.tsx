@@ -9,9 +9,9 @@ import { nike, type Still } from "@/content/creative-exploration";
  * of black with the shoe in 3D turning in it (see ShoeHero), then the stills
  * as one gapless mosaic in a column:
  *
- *  - two columns, a tall photo over a square in each (the held shoe's camo
- *    runs on into the pattern below it; both columns come out the same
- *    height, 16/9 + 1 column widths);
+ *  - two columns, a tall photo over a square in each (the pattern square
+ *    tucked up under the held shoe's photo, so the photo's camo runs on
+ *    into it; see PATTERN_TUCK);
  *  - the turntable film, in the board's black panel, beside the statement;
  *  - the portrait, cropped to the board's frame, beside the shoe on blue
  *    (still to come: a black panel holds its place);
@@ -24,6 +24,13 @@ import { nike, type Still } from "@/content/creative-exploration";
 const COLUMN = "mx-auto w-[min(100%,115svh,1400px)]";
 const HALF = "(max-width: 1400px) 50vw, 700px";
 const FULL = "(max-width: 1400px) 100vw, 1400px";
+/**
+ * How far the pattern square tucks up under the held-shoe photo, as a share
+ * of its width, so the photo's camo runs on into it (measured off the
+ * supplied layout: the square's top 67 px under a 705 px square). The
+ * skating photo beside it is trimmed by as much, so the columns end level.
+ */
+const PATTERN_TUCK = 0.095;
 /** the board's frame for the portrait row, width to height (measured: 254 x 347) */
 const PORTRAIT_FRAME = "aspect-[254/347]";
 
@@ -42,13 +49,22 @@ export function NikeExploration() {
 
       <div className={COLUMN}>
         <div className="grid grid-cols-2">
-          {nike.columns.map((column, i) => (
-            <div key={i}>
-              {column.map((still) => (
-                <Photo key={still.src} still={still} sizes={HALF} />
-              ))}
+          <div>
+            {/* the photo over the pattern's top edge: its own darkened camo runs on into the square */}
+            <div className="relative z-10">
+              <Photo still={nike.held} sizes={HALF} />
             </div>
-          ))}
+            <div style={{ marginTop: `${-PATTERN_TUCK * 100}%` }}>
+              <Photo still={nike.pattern} sizes={HALF} />
+            </div>
+          </div>
+          <div>
+            {/* trimmed by the same amount, so the two columns end level */}
+            <div className="relative" style={{ aspectRatio: `${nike.skating.width} / ${nike.skating.height - PATTERN_TUCK * nike.skating.width}` }}>
+              <Image src={nike.skating.src} alt={nike.skating.alt} fill sizes={HALF} className="object-cover" />
+            </div>
+            <Photo still={nike.palette} sizes={HALF} />
+          </div>
         </div>
 
         <div className="grid grid-cols-2">

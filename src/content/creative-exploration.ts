@@ -24,22 +24,16 @@ export const nike = {
     alt: "The redesigned Air Jordan 1 in hot pink, teal and black, turning in the dark: close-ups of the leather, the laces and the sole",
   },
   /** the board's first block: two columns, a tall photo over a square in each */
-  columns: [
-    [
-      still("01-held", 1280, 2293, "A hand holding up one of the redesigned Jordans, hot pink, teal and black, over the camo pattern"),
-      still("03-pattern", 1280, 1280, "The Miami brushstroke camo: hot pink, candy teal and sky blue over black"),
-    ],
-    [
-      still("02-skating", 1280, 2293, "Skating in the pink and teal Jordans, the street a grey blur"),
-      still(
-        "04-palette",
-        1280,
-        1280,
-        "The pattern and shoe colors as four swooshes: hot pink (234, 0, 124), Miami sky blue (0, 133, 160), candy teal (0, 243, 233) and pure black",
-      ),
-    ],
-  ],
-  /** beside a black panel, the words (set in the image) */
+  held: still("01-held", 1280, 2293, "A hand holding up one of the redesigned Jordans, hot pink, teal and black, over the camo pattern"),
+  pattern: still("03-pattern", 1280, 1280, "The Miami brushstroke camo: hot pink, candy teal and sky blue over black"),
+  skating: still("02-skating", 1280, 2293, "Skating in the pink and teal Jordans, the street a grey blur"),
+  palette: still(
+    "04-palette",
+    1280,
+    1280,
+    "The pattern and shoe colors as four swooshes: hot pink (234, 0, 124), Miami sky blue (0, 133, 160), candy teal (0, 243, 233) and pure black",
+  ),
+  /** beside the film, the words (set in the image) */
   statement: still(
     "05-statement",
     1280,
