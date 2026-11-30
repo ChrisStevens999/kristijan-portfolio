@@ -4,15 +4,15 @@ import { OrbitControls } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 
 /**
  * The Nike exploration's opening: the redesigned Air Jordan 1 in 3D, alone in
  * the dark, turning slowly; drag to turn it yourself (no zoom, so the page
- * still scrolls). Lit like the shoot: a soft studio light on the leather, a
- * hot pink rim from one side and a teal one from the other.
+ * still scrolls). Lit by a real photo studio (see STUDIO), with a hot pink
+ * rim from one side and a teal one from the other.
  *
  * The model (built by scripts/build-creative-nike-shoe.mjs) is centred and
  * scaled to length 1 on load, and fades in once it is up.
@@ -26,6 +26,16 @@ const FILL_PHONE = 0.86;
 const AUTO_ROTATE_SPEED = 1.5;
 const PINK = "#ea007c";
 const TEAL = "#00f3e9";
+/**
+ * The light: a real photo studio (wooden_studio_08, a 1024 × 512 copy built by
+ * scripts/build-creative-nike-hdri.mjs): a big soft ceiling light, a white
+ * backdrop on one side and a black one on the other. It lights the shoes
+ * only; the page stays black behind them.
+ */
+const STUDIO = "/creative-exploration/nike/studio.hdr";
+const STUDIO_INTENSITY = 1.3;
+/** which way the studio faces the pair, in radians about the vertical */
+const STUDIO_TURN = 0;
 
 let modelPromise: Promise<THREE.Object3D> | null = null;
 function loadShoe() {
@@ -47,16 +57,30 @@ function loadShoe() {
   return modelPromise;
 }
 
-/** three.js objects are mutable by design; kept out of the components */
-function lightWithRoom(scene: THREE.Scene, gl: THREE.WebGLRenderer) {
-  const pmrem = new THREE.PMREMGenerator(gl);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = env;
-  scene.environmentIntensity = 0.55;
-  pmrem.dispose();
+let studioPromise: Promise<THREE.DataTexture> | null = null;
+function loadStudio() {
+  studioPromise ??= new HDRLoader().loadAsync(STUDIO);
+  return studioPromise;
+}
+
+/** three.js objects are mutable by design; kept out of the components. Returns the cleanup. */
+function lightWithStudio(scene: THREE.Scene, gl: THREE.WebGLRenderer, onLit: () => void) {
+  let env: THREE.Texture | null = null;
+  let cancelled = false;
+  loadStudio().then((hdr) => {
+    if (cancelled) return;
+    const pmrem = new THREE.PMREMGenerator(gl);
+    env = pmrem.fromEquirectangular(hdr).texture;
+    pmrem.dispose();
+    scene.environment = env;
+    scene.environmentIntensity = STUDIO_INTENSITY;
+    scene.environmentRotation.set(0, STUDIO_TURN, 0);
+    onLit();
+  });
   return () => {
+    cancelled = true;
     scene.environment = null;
-    env.dispose();
+    env?.dispose();
   };
 }
 function show(holder: THREE.Group, object: THREE.Object3D) {
@@ -64,10 +88,10 @@ function show(holder: THREE.Group, object: THREE.Object3D) {
   holder.add(object);
 }
 
-function Studio() {
+function Studio({ onLit }: { onLit: () => void }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
-  useEffect(() => lightWithRoom(scene, gl), [gl, scene]);
+  useEffect(() => lightWithStudio(scene, gl, onLit), [gl, scene, onLit]);
   return null;
 }
 
@@ -115,21 +139,23 @@ function letPageScroll(canvas: HTMLCanvasElement) {
 }
 
 export function ShoeScene({ running, reducedMotion }: { running: boolean; reducedMotion: boolean }) {
+  // shown once both the pair and the studio light are in
   const [ready, setReady] = useState(false);
+  const [lit, setLit] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
+  const onLit = useCallback(() => setLit(true), []);
   return (
     <Canvas
       camera={{ position: [0, 0.18, 3], fov: FOV, near: 0.05, far: 50 }}
       gl={{ antialias: true, alpha: true }}
       dpr={[1, 2]}
       frameloop={running ? "always" : "never"}
-      style={{ background: "transparent", opacity: ready ? 1 : 0, transition: "opacity 900ms ease-out" }}
+      style={{ background: "transparent", opacity: ready && lit ? 1 : 0, transition: "opacity 900ms ease-out" }}
     >
-      <hemisphereLight args={["#ffffff", "#101010", 0.35]} />
-      <directionalLight position={[1.5, 3, 2.5]} intensity={2.2} />
+      {/* the studio does the lighting; a hot pink rim from one side and a teal one from the other */}
       <directionalLight position={[-3, 0.6, -1.5]} intensity={2.2} color={PINK} />
       <directionalLight position={[3, 0.4, -1.8]} intensity={1.6} color={TEAL} />
-      <Studio />
+      <Studio onLit={onLit} />
       <CameraFit />
       <Shoe onReady={onReady} />
       <OrbitControls
