@@ -1,0 +1,75 @@
+import Image from "next/image";
+
+import { LoopingVideo } from "@/components/ui/LoopingVideo";
+import { nike, type Still } from "@/content/creative-exploration";
+
+/**
+ * The Nike Air Jordan 1 redesign, from the supplied board: the film first,
+ * one screen of black with the portrait film standing in its middle (its
+ * own ground is black, so it has no visible edge), then the stills as one
+ * gapless mosaic in a column:
+ *
+ *  - two columns, a tall photo over a square in each (the held shoe's camo
+ *    runs on into the pattern below it; both columns come out the same
+ *    height, 16/9 + 1 column widths);
+ *  - a black panel beside the statement;
+ *  - the portrait, cropped to the board's frame, beside the shoe on blue
+ *    (still to come: a black panel holds its place);
+ *  - four full-width photos.
+ *
+ * The column is the board's width scaled to the screen: never wider than
+ * the screen, about a screen tall per tall photo on a desktop, and at most
+ * 1400 px. Every surface is pure black, as the photos' grounds are.
+ */
+const COLUMN = "mx-auto w-[min(100%,115svh,1400px)]";
+const HALF = "(max-width: 1400px) 50vw, 700px";
+const FULL = "(max-width: 1400px) 100vw, 1400px";
+/** the board's frame for the portrait row, width to height (measured: 254 x 347) */
+const PORTRAIT_FRAME = "aspect-[254/347]";
+
+function Photo({ still, sizes }: { still: Still; sizes: string }) {
+  return <Image src={still.src} width={still.width} height={still.height} alt={still.alt} sizes={sizes} className="block h-auto w-full" />;
+}
+
+export function NikeExploration() {
+  return (
+    <section aria-labelledby="nike-title" className="bg-[#000]">
+      <h2 id="nike-title" className="sr-only">
+        {nike.title}
+      </h2>
+
+      <div className="relative h-[100svh] w-full">
+        <LoopingVideo src={nike.film.src} poster={nike.film.poster} alt={nike.film.alt} className="absolute inset-0 h-full w-full object-contain" />
+      </div>
+
+      <div className={COLUMN}>
+        <div className="grid grid-cols-2">
+          {nike.columns.map((column, i) => (
+            <div key={i}>
+              {column.map((still) => (
+                <Photo key={still.src} still={still} sizes={HALF} />
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-2">
+          <div aria-hidden className="bg-[#000]" />
+          <Photo still={nike.statement} sizes={HALF} />
+        </div>
+
+        <div className="grid grid-cols-2">
+          <div className={`relative ${PORTRAIT_FRAME}`}>
+            <Image src={nike.portrait.src} alt={nike.portrait.alt} fill sizes={HALF} className="object-cover" />
+          </div>
+          {/* the shoe on blue goes here */}
+          <div aria-hidden className={`bg-[#000] ${PORTRAIT_FRAME}`} />
+        </div>
+
+        {nike.wide.map((still) => (
+          <Photo key={still.src} still={still} sizes={FULL} />
+        ))}
+      </div>
+    </section>
+  );
+}

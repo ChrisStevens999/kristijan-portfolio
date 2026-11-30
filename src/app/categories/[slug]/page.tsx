@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { CreativeExplorationPage } from "@/components/categories/CreativeExplorationPage";
 import { IllustrationCategoryPage } from "@/components/categories/IllustrationCategoryPage";
 import { getAllCategories, getCategoryBySlug, getProjectsByCategory } from "@/lib/content";
 
@@ -52,6 +53,10 @@ export default async function CategoryPage({
   // own look is designed too.
   if (slug === "illustration") {
     return <IllustrationCategoryPage category={category} projects={categoryProjects} />;
+  }
+  // one page of personal projects, laid out on the page itself
+  if (slug === "creative-exploration") {
+    return <CreativeExplorationPage category={category} projects={categoryProjects} />;
   }
 
   // Minimal generic listing: large cover + short introduction per project,

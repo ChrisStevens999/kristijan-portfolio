@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 /** public/ folders holding films, 3D models, prints and plates */
-const MEDIA = ["about", "apparel", "boyzclub", "featured", "lab", "lxix", "mono", "rc", "skateboarding", "tag-designs-hero", "textures", "warrior", "cursor"];
+const MEDIA = ["about", "apparel", "boyzclub", "creative-exploration", "featured", "lab", "lxix", "mono", "rc", "skateboarding", "tag-designs-hero", "textures", "warrior", "cursor"];
 
 const nextConfig: NextConfig = {
   images: {
