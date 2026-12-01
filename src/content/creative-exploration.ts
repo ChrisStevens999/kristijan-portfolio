@@ -44,7 +44,7 @@ export const nike = {
   /** shown cropped to the board's frame (its black sky trimmed) */
   portrait: still("06-portrait", 1280, 2293, "Someone in a teal cap and amber glasses holding a Jordan up against their face"),
   /** full width, the page's opening */
-  box: still("09-box", 2560, 1429, "The pair on their box, the lid wrapped in the camo, a pink Nike logo on the side"),
+  box: still("09-box", 2560, 1429, "The pair on their box, the lid wrapped in the camo, a pink Nike logo on the side; in the corner, “the Nike project”"),
   /** full width, after the portrait row and before the shoe in 3D */
   pair: still("08-pair", 2560, 1440, "The pair, on a dark ground streaked with pink and teal"),
   /** full width, after the shoe in 3D, in order */
