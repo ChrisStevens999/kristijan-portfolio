@@ -103,12 +103,24 @@ const BUMP_HEIGHT = 0.0022;
 const BUMP_TILE = 0.8;
 
 /**
- * The word, from the design: its ink is 84.9% of the frame wide and its
- * middle 42.7% down; on tall, narrow frames the height caps the width. Its
- * outline is 3px on a 1920px-wide frame. On a phone it stands higher,
- * phoneDown: above the knight, its foot just over the top of the crown.
+ * The word, from the design: its ink is 84.9% of the frame wide; on tall,
+ * narrow frames the height caps the width. Its outline is 3px on a
+ * 1920px-wide frame. Its middle stands as high as the menu lets it (the
+ * design had it 42.7% down; raised on request, towards the top of the
+ * crown): `down` is the most it may rise to, and it stops MENU_CLEAR below
+ * the foot of the menu's letters (see drawTitle). On a phone it stands
+ * higher still, phoneDown: above the knight, its foot just over the top of
+ * the crown.
  */
-const TITLE_BOX = { wide: 0.8486, down: 0.4269, phoneDown: 0.207, maxPerHeight: 1.512, outline: 3 / 1920 };
+const TITLE_BOX = { wide: 0.8486, down: 0.3, phoneDown: 0.207, maxPerHeight: 1.512, outline: 3 / 1920 };
+/**
+ * The foot of the menu's letters, in px from the top of the hero, for a
+ * frame W px wide (HomeHero's menu: centred 6.09vw down, its letters
+ * 1.14vw; on phones, 34 px down and 12 px). Kept in step with HomeHero.
+ */
+const menuFoot = (W: number) => (W >= 721 ? (0.0609 + 0.0057) * W : 34 + 6);
+/** the least space between the menu's letters and the top of the word, × the frame's width */
+const MENU_CLEAR = 0.008;
 
 type Size = { width: number; height: number };
 /** where the word ended up, as shares of the frame */
@@ -426,7 +438,9 @@ async function drawTitle(canvas: HTMLCanvasElement, text: string, family: string
   const s = spaceLetters(text, family);
   const inkW = Math.min(W * TITLE_BOX.wide, H * TITLE_BOX.maxPerHeight);
   const px = inkW / (s.right - s.left);
-  const share = titleDown(W / Math.max(1, H));
+  // the word's middle: as high as asked, but its top never up into the menu's row
+  const lowest = (menuFoot(W) + MENU_CLEAR * W + (s.up * px + s.down * px) / 2) / H;
+  const share = Math.max(titleDown(W / Math.max(1, H)), lowest);
   const x0 = W / 2 - inkW / 2 - s.left * px;
   const baseline = H * share + ((s.up - s.down) * px) / 2;
   const letters = [...text];
