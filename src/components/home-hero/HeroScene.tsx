@@ -254,7 +254,7 @@ function loadBump(anisotropy: number) {
 // ---------------------------------------------------------------- the knight
 
 /** the web copy's size in bytes, for when the server does not give the length (scripts/build-home-hero-assets.mjs prints it) */
-const MODEL_BYTES = 2_273_484;
+const MODEL_BYTES = 2_274_336;
 /** how much of the wait each part is: the model, then the paint maps together */
 const MODEL_SHARE = 0.85;
 /** how far the knight's download has got: 0..1 for the model's bytes, and how many paint maps are in */

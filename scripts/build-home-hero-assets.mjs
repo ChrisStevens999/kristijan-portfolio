@@ -57,7 +57,10 @@ const doc = await io.read(modelSrc);
 // the Draco extension must go: the output is meshopt-compressed instead
 doc.getRoot().listExtensionsUsed().find((e) => e.extensionName === "KHR_draco_mesh_compression")?.dispose();
 await doc.transform(
-  dedup(),
+  // keepUniqueNames: "Armour" and "Helmet" are identical plain materials, and
+  // merging them would leave the armour on the helmet's name, so the Armour
+  // paint map (the big tags) would find nothing to go on
+  dedup({ keepUniqueNames: true }),
   prune({ keepAttributes: true }),
   reorder({ encoder: MeshoptEncoder }),
   quantize({ quantizePosition: 14, quantizeNormal: 14, quantizeTexcoord: 12, quantizeColor: 8 }),
