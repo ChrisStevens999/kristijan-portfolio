@@ -2,7 +2,8 @@
  * The Creative Exploration page: personal projects and interests, all on one
  * page, one after another (no listing, no project pages). The first is the
  * Nike Air Jordan 1 redesign, laid out from the supplied board (Nike Project
- * Preview.png): the film first, then a mosaic of stills.
+ * Preview.png): a mosaic of stills and the film, with the shoe in 3D near
+ * the end.
  *
  * The files are built by scripts/build-creative-nike.mjs.
  */
@@ -14,7 +15,7 @@ const still = (name: string, width: number, height: number, alt: string): Still 
 
 export const nike = {
   title: "Air Jordan 1, Miami",
-  /** the hero (built by scripts/build-creative-nike-shoe.mjs; the path lives in ShoeScene) */
+  /** the shoe in 3D, near the end (built by scripts/build-creative-nike-shoe.mjs; the path lives in ShoeScene) */
   model: {
     alt: "The redesigned Air Jordan 1 in 3D, hot pink, teal and black, turning slowly in the dark; drag to turn it",
   },
@@ -42,10 +43,12 @@ export const nike = {
   ),
   /** shown cropped to the board's frame (its black sky trimmed) */
   portrait: still("06-portrait", 1280, 2293, "Someone in a teal cap and amber glasses holding a Jordan up against their face"),
-  /** full width, in order */
-  wide: [
-    still("08-pair", 2560, 1440, "The pair, on a dark ground streaked with pink and teal"),
-    still("09-box", 2560, 1429, "The pair on their box, the lid wrapped in the camo, a pink Nike logo on the side"),
+  /** full width, the page's opening */
+  box: still("09-box", 2560, 1429, "The pair on their box, the lid wrapped in the camo, a pink Nike logo on the side"),
+  /** full width, after the portrait row and before the shoe in 3D */
+  pair: still("08-pair", 2560, 1440, "The pair, on a dark ground streaked with pink and teal"),
+  /** full width, after the shoe in 3D, in order */
+  closing: [
     still("10-bridge", 2560, 1429, "Crouched on a bridge parapet in the Jordans, a tower behind against a blue sky"),
     still(
       "11-collab",

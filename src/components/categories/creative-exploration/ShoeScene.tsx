@@ -9,9 +9,9 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 
 /**
- * The Nike exploration's opening: the redesigned Air Jordan 1 in 3D, alone in
- * the dark, turning slowly; drag to turn it yourself (no zoom, so the page
- * still scrolls). Lit by a real photo studio (see STUDIO), with a hot pink
+ * The redesigned Air Jordan 1 in 3D, near the end of the Nike exploration:
+ * alone in the dark, turning slowly; drag to turn it yourself (no zoom, so
+ * the page still scrolls). Lit by a real photo studio (see STUDIO), with a hot pink
  * rim from one side and a teal one from the other.
  *
  * The model (built by scripts/build-creative-nike-shoe.mjs) is centred and

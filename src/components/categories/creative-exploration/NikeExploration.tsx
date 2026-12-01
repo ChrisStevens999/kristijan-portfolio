@@ -1,21 +1,23 @@
 import Image from "next/image";
 
-import { ShoeHero } from "@/components/categories/creative-exploration/ShoeHero";
+import { ShoeStage } from "@/components/categories/creative-exploration/ShoeStage";
 import { LoopingVideo } from "@/components/ui/LoopingVideo";
 import { nike, type Still } from "@/content/creative-exploration";
 
 /**
- * The Nike Air Jordan 1 redesign, from the supplied board: first one screen
- * of black with the shoe in 3D turning in it (see ShoeHero), then the stills
- * as one gapless mosaic in a column:
+ * The Nike Air Jordan 1 redesign, from the supplied board: one gapless
+ * mosaic in a column, top to bottom:
  *
+ *  - the pair on their box, full width;
+ *  - the turntable film, in the board's black panel, beside the statement;
  *  - two columns, a tall photo over a square in each (the pattern square
  *    tucked up under the held shoe's photo, so the photo's camo runs on
  *    into it; see PATTERN_TUCK);
- *  - the turntable film, in the board's black panel, beside the statement;
  *  - the portrait, cropped to the board's frame, beside the shoe on blue
  *    (still to come: a black panel holds its place);
- *  - four full-width photos.
+ *  - the pair, full width;
+ *  - the shoe in 3D, in the board's black block (see ShoeStage);
+ *  - the bridge and the collab, full width.
  *
  * The column is the board's width scaled to the screen: never wider than
  * the screen, about a screen tall per tall photo on a desktop, and at most
@@ -33,6 +35,8 @@ const FULL = "(max-width: 1400px) 100vw, 1400px";
 const PATTERN_TUCK = 0.095;
 /** the board's frame for the portrait row, width to height (measured: 254 x 347) */
 const PORTRAIT_FRAME = "aspect-[254/347]";
+/** the board's black block for the shoe in 3D, width to height (measured: about 7 to 6) */
+const SHOE_FRAME = "aspect-[7/6]";
 
 function Photo({ still, sizes }: { still: Still; sizes: string }) {
   return <Image src={still.src} width={still.width} height={still.height} alt={still.alt} sizes={sizes} className="block h-auto w-full" />;
@@ -45,9 +49,17 @@ export function NikeExploration() {
         {nike.title}
       </h2>
 
-      <ShoeHero label={nike.model.alt} />
-
       <div className={COLUMN}>
+        <Image src={nike.box.src} width={nike.box.width} height={nike.box.height} alt={nike.box.alt} sizes={FULL} priority className="block h-auto w-full" />
+
+        <div className="grid grid-cols-2">
+          {/* the film fills the panel: both are 9:16 */}
+          <div className="relative bg-[#000]">
+            <LoopingVideo src={nike.film.src} poster={nike.film.poster} alt={nike.film.alt} className="absolute inset-0 h-full w-full object-cover" />
+          </div>
+          <Photo still={nike.statement} sizes={HALF} />
+        </div>
+
         <div className="grid grid-cols-2">
           <div>
             {/* the photo over the pattern's top edge: its own darkened camo runs on into the square */}
@@ -68,14 +80,6 @@ export function NikeExploration() {
         </div>
 
         <div className="grid grid-cols-2">
-          {/* the film fills the panel: both are 9:16 */}
-          <div className="relative bg-[#000]">
-            <LoopingVideo src={nike.film.src} poster={nike.film.poster} alt={nike.film.alt} className="absolute inset-0 h-full w-full object-cover" />
-          </div>
-          <Photo still={nike.statement} sizes={HALF} />
-        </div>
-
-        <div className="grid grid-cols-2">
           <div className={`relative ${PORTRAIT_FRAME}`}>
             <Image src={nike.portrait.src} alt={nike.portrait.alt} fill sizes={HALF} className="object-cover" />
           </div>
@@ -83,7 +87,11 @@ export function NikeExploration() {
           <div aria-hidden className={`bg-[#000] ${PORTRAIT_FRAME}`} />
         </div>
 
-        {nike.wide.map((still) => (
+        <Photo still={nike.pair} sizes={FULL} />
+
+        <ShoeStage label={nike.model.alt} className={SHOE_FRAME} />
+
+        {nike.closing.map((still) => (
           <Photo key={still.src} still={still} sizes={FULL} />
         ))}
       </div>
