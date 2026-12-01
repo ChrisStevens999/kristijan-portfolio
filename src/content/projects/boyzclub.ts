@@ -2,7 +2,7 @@ import type { SequencePanel } from "@/content/types";
 
 import heroCarPhoto from "../../../assets/projects/boyzclub/BZC 1.png";
 import statementPhoto from "../../../assets/projects/boyzclub/Seccond image.png";
-import identityChapterPhoto from "../../../assets/projects/boyzclub/The Identity 2.png";
+import identityChapterPhoto from "../../../assets/projects/boyzclub/The Identity 3.webp";
 import identityCampaignPhoto from "../../../assets/projects/boyzclub/BoyzClub Image.png";
 import logoBlackWhite from "../../../assets/projects/boyzclub/Logo 1.png";
 import logoExplanation from "../../../assets/projects/boyzclub/Logo Explanation.png";
