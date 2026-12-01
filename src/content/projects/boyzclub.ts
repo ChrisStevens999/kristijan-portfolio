@@ -10,7 +10,7 @@ import packageChapterPhoto from "../../../assets/projects/boyzclub/The Package.p
 import mysteryBoxFlat from "../../../assets/projects/boyzclub/Mystery BOx.png";
 import polybagAtmosphere from "../../../assets/projects/boyzclub/Poly 2.png";
 import polybagFrontBack from "../../../assets/projects/boyzclub/Polybag Design.png";
-import uniformChapterPhoto from "../../../assets/projects/boyzclub/The Uniform.png";
+import uniformChapterPhoto from "../../../assets/projects/boyzclub/The Uniform 2.webp";
 import shirtHawaiian from "../../../assets/projects/boyzclub/Shirt.png";
 import shirtSynthTiger from "../../../assets/projects/boyzclub/sYNTH.png";
 import flannelStudio from "../../../assets/projects/boyzclub/Flannel 3.png";
@@ -109,7 +109,7 @@ export const boyzClubPanels: SequencePanel[] = [
     id: "uniform-chapter",
     enabled: true,
     src: uniformChapterPhoto,
-    alt: "03 The Uniform",
+    alt: "03 Apparel Design",
   },
   {
     id: "uniform-film",
