@@ -54,7 +54,7 @@ export const nike = {
       "11-collab",
       2560,
       1440,
-      "Chris Stevens × Nike: an ostrich in sneakers beside the shoe. This is not an actual collab although I wish it was, this is just me doing my best redesigning one of my favorite shoes of all time.",
+      "Chris Stevens × Nike, in hot pink on black: an ostrich in sneakers, and a hand holding up the shoe. This is not an actual collab although I wish it was, this is just me doing my best redesigning one of my favorite shoes of all time.",
     ),
   ],
 };
