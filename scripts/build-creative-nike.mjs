@@ -8,8 +8,7 @@
  *  - every still -> <name>.webp, the half-width tiles 1280 wide and the
  *    full-width ones 2560 wide (each at most ~1300 px on the page, so 2x)
  *
- * The board's pure-black panel needs no file (the page draws it), and the
- * shoe-on-blue photo beside the portrait is still to come.
+ * The board's pure-black panels need no file (the page draws them).
  *
  *   node scripts/build-creative-nike.mjs
  */
@@ -38,10 +37,12 @@ const STILLS = {
   "04-palette.png": HALF,
   "05-statement.png": HALF,
   "06-portrait.png": HALF,
+  "07-blue.png": HALF,
   "08-pair.png": FULL,
   "09-box.png": FULL,
   "10-bridge.png": FULL,
   "11-collab.png": FULL,
+  "12-plinth.png": FULL,
 };
 
 const kb = (f) => `${(fs.statSync(f).size / 1024).toFixed(0)} KB`;

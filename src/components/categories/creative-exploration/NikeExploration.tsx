@@ -13,11 +13,10 @@ import { nike, type Still } from "@/content/creative-exploration";
  *  - two columns, a tall photo over a square in each (the pattern square
  *    tucked up under the held shoe's photo, so the photo's camo runs on
  *    into it; see PATTERN_TUCK);
- *  - the portrait, cropped to the board's frame, beside the shoe on blue
- *    (still to come: a black panel holds its place);
- *  - the pair, full width;
+ *  - the portrait beside the shoes on blue, both cropped to the board's frame;
+ *  - the pair and the bridge, full width;
  *  - the shoe in 3D, in the board's black block (see ShoeStage);
- *  - the bridge and the collab, full width.
+ *  - the plinth and the collab, full width.
  *
  * The column is the board's width scaled to the screen: never wider than
  * the screen, about a screen tall per tall photo on a desktop, and at most
@@ -80,14 +79,20 @@ export function NikeExploration() {
         </div>
 
         <div className="grid grid-cols-2">
-          <div className={`relative ${PORTRAIT_FRAME}`}>
-            <Image src={nike.portrait.src} alt={nike.portrait.alt} fill sizes={HALF} className="object-cover" />
-          </div>
-          {/* the shoe on blue goes here */}
-          <div aria-hidden className={`bg-[#000] ${PORTRAIT_FRAME}`} />
+          {/* the shoes on blue cropped lower than the middle, so both shoes stay in */}
+          {[
+            { still: nike.portrait, position: "50% 50%" },
+            { still: nike.blue, position: "50% 72%" },
+          ].map(({ still, position }) => (
+            <div key={still.src} className={`relative ${PORTRAIT_FRAME}`}>
+              <Image src={still.src} alt={still.alt} fill sizes={HALF} className="object-cover" style={{ objectPosition: position }} />
+            </div>
+          ))}
         </div>
 
-        <Photo still={nike.pair} sizes={FULL} />
+        {nike.middle.map((still) => (
+          <Photo key={still.src} still={still} sizes={FULL} />
+        ))}
 
         <ShoeStage label={nike.model.alt} className={SHOE_FRAME} />
 
