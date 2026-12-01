@@ -715,10 +715,14 @@ function Stage({
   }, [knight, onReady]);
 
   // priority 1: this draws the frame (through the picture chain) instead of the default render
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
+    // The page's own clock, not the scene's: the scene's restarts from 0
+    // whenever drawing resumes (scrolled away and back), which would make the
+    // opening look not yet played and run it again.
+    const t = performance.now() / 1000;
     // the opening starts with the first frame drawn once the loading screen has gone
     // (instant: as if it had played long ago)
-    if (start && knight && motion.current.introAt === null) motion.current.introAt = state.clock.elapsedTime - (instant ? 3600 : 0);
+    if (start && knight && motion.current.introAt === null) motion.current.introAt = t - (instant ? 3600 : 0);
     act(
       motion.current,
       {
@@ -734,7 +738,7 @@ function Stage({
         titleCanvas: titleCanvas.current,
       },
       Math.min(delta, 0.05),
-      state.clock.elapsedTime,
+      t,
       reducedMotion,
     );
     if (picture.current) picture.current.composer.render();
