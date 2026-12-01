@@ -4,8 +4,9 @@
  * Source: assets/projects/creative-exploration/nike/shoe.glb (5.6 MB): one
  * mesh of 540k Draco-compressed triangles, one material with three 4096²
  * WebP maps (base colour, normal, metal/rough). Out:
- * public/creative-exploration/nike/shoe.glb, welded and simplified, the maps
- * at 2048² (the shoe is at most about a screen tall), quantized and
+ * public/creative-exploration/nike/shoe.glb, welded and simplified, the
+ * colour map kept at 4096² (the camo's brushstrokes), the other two at
+ * 2048², quantized and
  * meshopt-compressed (decoded by three's MeshoptDecoder, no Draco decoder to
  * fetch).
  *
@@ -58,8 +59,11 @@ await doc.transform(
   weld(),
   simplify({ simplifier: MeshoptSimplifier, ratio: KEEP, error: MAX_ERROR }),
   prune(),
-  // the normal map gently: its artefacts show as dents in the leather
-  textureCompress({ encoder: sharp, targetFormat: "webp", quality: 90, resize: [2048, 2048] }),
+  // the colour map stays as it comes (4096², WebP): at 2048 the camo's fine
+  // black brushstrokes blur into the pink and teal. The normal and
+  // metal/rough maps go to 2048, the normal map gently: its artefacts show
+  // as dents in the leather
+  textureCompress({ encoder: sharp, targetFormat: "webp", quality: 90, resize: [2048, 2048], slots: /^(normalTexture|metallicRoughnessTexture)$/ }),
   quantize(),
   meshopt({ encoder: MeshoptEncoder, level: "high" }),
 );

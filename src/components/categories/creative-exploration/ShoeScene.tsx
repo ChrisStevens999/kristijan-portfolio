@@ -83,7 +83,21 @@ function lightWithStudio(scene: THREE.Scene, gl: THREE.WebGLRenderer, onLit: () 
     env?.dispose();
   };
 }
-function show(holder: THREE.Group, object: THREE.Object3D) {
+function show(holder: THREE.Group, object: THREE.Object3D, gl: THREE.WebGLRenderer) {
+  // the most anisotropic filtering the GPU has: without it the panels seen
+  // at a slant (the toe, the sides) blur the camo's brushstrokes away
+  const anisotropy = gl.capabilities.getMaxAnisotropy();
+  object.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    for (const material of [node.material].flat()) {
+      for (const map of [material.map, material.normalMap]) {
+        if (map && map.anisotropy !== anisotropy) {
+          map.anisotropy = anisotropy;
+          map.needsUpdate = true;
+        }
+      }
+    }
+  });
   holder.clear();
   holder.add(object);
 }
@@ -97,17 +111,18 @@ function Studio({ onLit }: { onLit: () => void }) {
 
 function Shoe({ onReady }: { onReady: () => void }) {
   const holder = useRef<THREE.Group>(null);
+  const gl = useThree((s) => s.gl);
   useEffect(() => {
     let cancelled = false;
     loadShoe().then((object) => {
       if (cancelled || !holder.current) return;
-      show(holder.current, object);
+      show(holder.current, object, gl);
       onReady();
     });
     return () => {
       cancelled = true;
     };
-  }, [onReady]);
+  }, [onReady, gl]);
   return <group ref={holder} />;
 }
 
