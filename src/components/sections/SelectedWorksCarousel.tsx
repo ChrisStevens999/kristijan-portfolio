@@ -27,6 +27,8 @@ export type CarouselWork = {
  */
 const HOLD_MS = 1000;
 const MOVE_S = 0.7;
+/** the first move, once the carousel is on screen: sooner than a full hold, so it is seen moving straight away */
+const FIRST_HOLD_MS = 600;
 const EASE = [0.7, 0, 0.2, 1] as const;
 const CENTER_W = 0.783; // × stage width
 const CENTER_H = 0.784; // × stage height (max)
@@ -81,10 +83,14 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
   // one step ago, to tell a card that is sliding from one that is wrapping
   const [pos, setPos] = useState({ current: 0, prev: 0 });
   const [visible, setVisible] = useState(false);
-  // held still while the pointer is over it or keyboard focus is inside it,
-  // so a card being read, or the link about to be pressed, doesn't move away
-  const [hovered, setHovered] = useState(false);
+  // Held still only while keyboard focus is inside it (Tab), so the link
+  // about to be pressed doesn't move away. Not while the mouse is over it:
+  // it fills the screen, so on a desktop the mouse nearly always is, and it
+  // would hardly ever run. Not after a click either (a click focuses the
+  // link too, and would have stopped it until something else was clicked).
   const [focused, setFocused] = useState(false);
+  // whether it has moved since it last came on screen (the first move comes sooner)
+  const moved = useRef(false);
   const n = works.length;
   const { current, prev } = pos;
   const go = (delta: number) => setPos((p) => ({ current: p.current + delta, prev: p.current }));
@@ -117,12 +123,19 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
     };
   }, []);
 
-  // autoplay while on screen: hold, move, hold, move…
+  // autoplay while on screen: hold, move, hold, move… (the first hold short)
   useEffect(() => {
-    if (!visible || reduced || hovered || focused || n < 2) return;
-    const t = setTimeout(() => setPos((p) => ({ current: p.current + 1, prev: p.current })), HOLD_MS + MOVE_S * 1000);
+    if (!visible) moved.current = false;
+    if (!visible || reduced || focused || n < 2) return;
+    const t = setTimeout(
+      () => {
+        moved.current = true;
+        setPos((p) => ({ current: p.current + 1, prev: p.current }));
+      },
+      moved.current ? HOLD_MS + MOVE_S * 1000 : FIRST_HOLD_MS,
+    );
     return () => clearTimeout(t);
-  }, [current, visible, reduced, hovered, focused, n]);
+  }, [current, visible, reduced, focused, n]);
 
   const work = works[((current % n) + n) % n];
   const geo = size ? geometry(size.w, size.h) : null;
@@ -131,9 +144,7 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
     <section
       aria-label="Selected work"
       className="relative flex h-[100svh] snap-start snap-always flex-col overflow-hidden bg-[#000] text-off-white"
-      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
+      onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
