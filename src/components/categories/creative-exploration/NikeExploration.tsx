@@ -13,10 +13,10 @@ import { nike, type Still } from "@/content/creative-exploration";
  *  - two columns, a tall photo over a square in each (the pattern square
  *    tucked up under the held shoe's photo, so the photo's camo runs on
  *    into it; see PATTERN_TUCK);
- *  - the portrait beside the shoes on blue, both cropped to the board's frame;
- *  - the pair and the bridge, full width;
  *  - the shoe in 3D, in the board's black block (see ShoeStage);
- *  - the plinth and the collab, full width.
+ *  - the pair, full width;
+ *  - the portrait beside the shoes on blue, both cropped to the board's frame;
+ *  - the bridge, the plinth and the collab, full width.
  *
  * The column is the board's width scaled to the screen: never wider than
  * the screen, about a screen tall per tall photo on a desktop, and at most
@@ -78,6 +78,10 @@ export function NikeExploration() {
           </div>
         </div>
 
+        <ShoeStage label={nike.model.alt} className={SHOE_FRAME} />
+
+        <Photo still={nike.pair} sizes={FULL} />
+
         <div className="grid grid-cols-2">
           {/* the shoes on blue cropped lower than the middle, so both shoes stay in */}
           {[
@@ -89,12 +93,6 @@ export function NikeExploration() {
             </div>
           ))}
         </div>
-
-        {nike.middle.map((still) => (
-          <Photo key={still.src} still={still} sizes={FULL} />
-        ))}
-
-        <ShoeStage label={nike.model.alt} className={SHOE_FRAME} />
 
         {nike.closing.map((still) => (
           <Photo key={still.src} still={still} sizes={FULL} />

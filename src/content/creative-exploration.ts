@@ -47,13 +47,11 @@ export const nike = {
   blue: still("07-blue", 1280, 2293, "A leg kicked up in the Jordans against crumpled plastic lit pink and blue, the other shoe planted on the pale blue floor"),
   /** full width, the page's opening */
   box: still("09-box", 2560, 1429, "The pair on their box, the lid wrapped in the camo, a pink Nike logo on the side; in the corner, “the Nike project”"),
-  /** full width, after the portrait row, in order (then the shoe in 3D) */
-  middle: [
-    still("08-pair", 2560, 1440, "The pair, on a dark ground streaked with pink and teal"),
-    still("10-bridge", 2560, 1429, "Crouched on a bridge parapet in the Jordans, a tower behind against a blue sky"),
-  ],
-  /** full width, after the shoe in 3D, in order */
+  /** full width, right after the shoe in 3D */
+  pair: still("08-pair", 2560, 1440, "The pair, on a dark ground streaked with pink and teal"),
+  /** full width, after the portrait row, in order */
   closing: [
+    still("10-bridge", 2560, 1429, "Crouched on a bridge parapet in the Jordans, a tower behind against a blue sky"),
     still("12-plinth", 2560, 1440, "The pair on a black plinth in a dark room, and a third shoe held up to one side"),
     still(
       "11-collab",
