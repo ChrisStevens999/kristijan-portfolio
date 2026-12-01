@@ -136,15 +136,17 @@ const bustFoot = (aspect: number) =>
   0.5 + (homeHeight(aspect) - (DROP - STAGE_HEIGHT / 2)) / (2 * homeDistance(aspect) * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
 
 /**
- * The knight fades out towards the foot of the bust, so its flat underside
- * never shows. In a wide frame the foot lies below the hero, and the fade
- * runs over the bleed into the next screen; a tall (phone) frame shows the
- * whole bust, and it fades out just above its foot instead. As a CSS mask
- * over the scene, whose height is the hero's × (1 + bleed).
+ * The knight stays solid over the next screen's top, in front of the
+ * hero's darkening, and fades out only in a short band just above the foot
+ * of the bust (FOOT_FADE), so its flat underside never shows. In a wide
+ * frame the foot lies below the hero, near the end of the bleed; a tall
+ * (phone) frame shows the whole bust. As a CSS mask over the scene, whose
+ * height is the hero's × (1 + bleed).
  */
+const FOOT_FADE = 0.12;
 function fadeMask(aspect: number, bleed: number) {
   const end = Math.min(bustFoot(aspect) + 0.03, 1 + bleed);
-  const start = Math.max(end - 0.37, Math.min(1, end - 0.12));
+  const start = end - FOOT_FADE;
   const at = (t: number) => `${(((start + (end - start) * t) / (1 + bleed)) * 100).toFixed(3)}%`;
   // eased, so the end leaves no edge
   return `linear-gradient(to bottom, #000 ${at(0)}, rgba(0,0,0,0.6) ${at(0.3)}, rgba(0,0,0,0.25) ${at(0.6)}, rgba(0,0,0,0.06) ${at(0.82)}, transparent ${at(0.97)})`;
