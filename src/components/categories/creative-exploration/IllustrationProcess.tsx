@@ -16,7 +16,7 @@ import { illustrationProcess } from "@/content/creative-exploration";
  * as a share of the page (measured off the 3840 x 2160 boards; lengths in
  * cqw, 1% of the page's width), so it scales with the window as one piece.
  * Below that the board would be too small to see the drawing, so the three
- * parts stack: the name, the phone, the illustration.
+ * parts stack, centred: the name, the phone, the illustration.
  *
  * The phone is the film itself (the mockup on black, cropped to the phone):
  * a mask in the phone's shape cuts the black away outside it, so the texture
@@ -72,8 +72,8 @@ export function IllustrationProcess() {
           <Image src={background} alt="" aria-hidden fill sizes="100vw" quality={95} className={`object-cover ${i % 2 ? "-scale-y-100" : ""}`} />
 
           <div className={`relative mx-auto flex flex-col items-center gap-[7cqw] px-[6cqw] py-[12cqw] [container-type:inline-size] lg:block lg:p-0 ${BOARD}`}>
-            {/* stacked, the name starts on the phone's left edge */}
-            <h2 className={`font-accent leading-none text-white ${STACKED} lg:w-auto ${NAME_BLOCK}`}>
+            {/* stacked, the name and its caption are centred over the phone (on request); on the board they are set left */}
+            <h2 className={`font-accent text-center leading-none text-white lg:text-left ${STACKED} lg:w-auto ${NAME_BLOCK}`}>
               <span className={`block font-bold tracking-[-0.037em] uppercase ${NAME}`}>{piece.title}</span>
               <span className={`block font-medium tracking-[-0.019em] ${CAPTION}`}>{caption}</span>
             </h2>
