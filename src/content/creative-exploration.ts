@@ -3,9 +3,9 @@
  * page, one after another (no listing, no project pages). The first is the
  * Nike Air Jordan 1 redesign, laid out from the supplied board (Nike Project
  * Preview.png): a mosaic of stills and the film, with the shoe in 3D near
- * the end.
+ * the end. The second is Illustration Process (see illustrationProcess).
  *
- * The files are built by scripts/build-creative-nike.mjs.
+ * The Nike files are built by scripts/build-creative-nike.mjs.
  */
 const DIR = "/creative-exploration/nike";
 
@@ -58,6 +58,60 @@ export const nike = {
       2560,
       1440,
       "Chris Stevens × Nike, in hot pink on black: an ostrich in sneakers on one side, the two names and a note on the other. This is not an actual collab although I wish it was, this is just me doing my best redesigning one of my favorite shoes of all time.",
+    ),
+  ],
+};
+
+/**
+ * Illustration Process: three illustrations, each on a page of its own from
+ * the supplied boards (Process2 / Process 3 / Process 4.png): the piece's
+ * name, a phone with the drawing being made on its screen (a film), and the
+ * finished illustration. The files are built by
+ * scripts/build-creative-illustration-process.mjs.
+ */
+const PROCESS_DIR = "/creative-exploration/illustration-process";
+
+export type ProcessPiece = {
+  slug: string;
+  title: string;
+  film: { src: string; poster: string; alt: string };
+  /** the finished illustration, cropped as the board shows it */
+  art: { src: string; alt: string };
+};
+
+const piece = (slug: string, title: string, filmAlt: string, artAlt: string): ProcessPiece => ({
+  slug,
+  title,
+  film: { src: `${PROCESS_DIR}/${slug}.mp4`, poster: `${PROCESS_DIR}/${slug}-poster.webp`, alt: filmAlt },
+  art: { src: `${PROCESS_DIR}/${slug}.webp`, alt: artAlt },
+});
+
+export const illustrationProcess = {
+  title: "Illustration Process",
+  /** under each piece's name */
+  caption: "Process of illustration",
+  /** the dark crumpled-plastic texture behind every page */
+  background: `${PROCESS_DIR}/background.webp`,
+  /** the phone's silhouette, an alpha mask over the films (they are the phone on black) */
+  phoneMask: `${PROCESS_DIR}/phone-mask.webp`,
+  pieces: [
+    piece(
+      "dynasty",
+      "Dynasty",
+      "A phone screen showing Dynasty being drawn: a laurelled bust from pencil lines to shaded stone, its eyes and laurel turning red",
+      "Dynasty, finished: a blue-skinned bust with red eyes and a hot pink laurel, the word dynasty three times above in pink blackletter, on dark green",
+    ),
+    piece(
+      "swimmin",
+      "Swimmin",
+      "A phone screen showing Swimmin being painted: a faint sketch, then flat colour, then the face, the hair and the goldfish worked up",
+      "Swimmin, finished: a black-haired figure with a white halo looking over a shoulder, goldfish swimming round the head, an orange graffiti tag above, on blue",
+    ),
+    piece(
+      "seeing-red",
+      "Seeing Red",
+      "A phone screen showing Seeing Red being drawn: a circle and guide lines, then the inked face with a third eye, then the red ground and black tears",
+      "Seeing Red, finished: a pale face in black ink with a red third eye on the forehead and black tears from blacked-out eyes, on a rough red ground",
     ),
   ],
 };
