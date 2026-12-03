@@ -150,7 +150,7 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
       }}
     >
       {/* top / bottom captions, like the reference's chrome */}
-      <div className="flex shrink-0 items-center justify-between px-4 pt-5 font-accent text-[0.65rem] uppercase tracking-[0.25em] text-off-white/70 sm:px-8">
+      <div className="flex shrink-0 items-center justify-between gap-x-4 whitespace-nowrap px-4 pt-5 font-accent text-[0.65rem] uppercase tracking-[0.12em] text-off-white/70 sm:px-8 lg:tracking-[0.25em]">
         <span>Curated</span>
         <span>Selected Work</span>
         <span className="tabular-nums">
@@ -204,10 +204,13 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
           })}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between px-4 pb-5 font-accent text-[0.65rem] uppercase tracking-[0.25em] text-off-white/70 sm:px-8">
+      {/* On a phone the title has a line of its own, centred, over the category (left) and the link (right), so the
+          three never run into each other; from lg up they share one line, the title kept centred between the two. */}
+      <div className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 pb-5 font-accent text-[0.65rem] uppercase tracking-[0.12em] text-off-white/70 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:gap-x-8 lg:tracking-[0.25em]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={work.slug + "-c"}
+            className="min-w-0 justify-self-start lg:col-start-1 lg:row-start-1"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -219,7 +222,7 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={work.slug + "-t"}
-            className="text-off-white"
+            className="col-span-2 row-start-1 justify-self-center whitespace-nowrap text-center text-off-white lg:col-span-1 lg:col-start-2"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -230,7 +233,7 @@ export function SelectedWorksCarousel({ works }: { works: CarouselWork[] }) {
         </AnimatePresence>
         <Link
           href={work.href}
-          className="transition-colors hover:text-off-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white focus-visible:outline-solid"
+          className="justify-self-end whitespace-nowrap text-right transition-colors hover:text-off-white lg:col-start-3 lg:row-start-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white focus-visible:outline-solid"
         >
           View project
         </Link>
