@@ -18,7 +18,7 @@ import logofolioCover from "../../../assets/projects/boyzclub/logofolio/10-logo-
 /**
  * One entry per project; each case study is bespoke (see
  * src/app/projects/[slug]/page.tsx). The five homepage Selected Works are, in order:
- * Skateboard Design (Drop In Skateboards), Neo Tokyo, LXIX, The Nike Project and BoyzClub.
+ * Skateboard Design (Drop In Skateboards), Hardcore Mentality, LXIX, The Nike Project and BoyzClub.
  */
 export const projects: Project[] = [
   {
@@ -56,7 +56,9 @@ export const projects: Project[] = [
     // no case study of its own: it is one of the Pattern AOPs, so it opens
     // the Apparel display with it selected
     href: "/projects/graphic-tees?collection=pattern-aops&garment=neo-tokyo",
-    featured: true,
+    // Taken out of the homepage Selected Works (Hardcore Mentality has its
+    // place); kept, to bring back.
+    featured: false,
     // Homepage Selected Works only — the Apparel listing shows just Graphic T's.
     listedInCategory: false,
     order: 2,
@@ -70,9 +72,9 @@ export const projects: Project[] = [
     // no case study of its own: it is one of the Graphic T's, so it opens
     // the Apparel display with it selected
     href: "/projects/graphic-tees?collection=graphic-tees&garment=hardcore-mentality",
-    // Taken out of the homepage Selected Works (the Nike project has its
-    // place); kept, to bring back.
-    featured: false,
+    featured: true,
+    // second of the homepage Selected Works, in Neo Tokyo's place (the Nike project has its old fourth)
+    featuredOrder: 2,
     // Homepage Selected Works only — the Apparel listing shows just Graphic T's.
     listedInCategory: false,
     order: 4,
@@ -87,7 +89,7 @@ export const projects: Project[] = [
     // no case study of its own: it is the Creative Exploration page's first project
     href: "/categories/creative-exploration",
     featured: true,
-    // in Hardcore Mentality's place among the homepage Selected Works
+    // fourth of the homepage Selected Works
     featuredOrder: 4,
     // the Creative Exploration page lays its projects out itself
     listedInCategory: false,
