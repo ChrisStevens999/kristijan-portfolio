@@ -17,13 +17,13 @@ import logofolioCover from "../../../assets/projects/boyzclub/logofolio/10-logo-
 
 /**
  * One entry per project; each case study is bespoke (see
- * src/app/projects/[slug]/page.tsx). The five homepage Selected Works are, in order: Drop In
- * Skateboards, Neo Tokyo, LXIX, Hardcore Mentality and BoyzClub.
+ * src/app/projects/[slug]/page.tsx). The five homepage Selected Works are, in order:
+ * Skateboard Design (Drop In Skateboards), Neo Tokyo, LXIX, The Nike Project and BoyzClub.
  */
 export const projects: Project[] = [
   {
     slug: "dropin-skateboards",
-    title: "Drop In Skateboards",
+    title: "Skateboard Design",
     category: "illustration",
     summary: "Skateboard deck illustrations and campaign photography.",
     categoryTitle: "Skateboard Designs",
@@ -70,10 +70,28 @@ export const projects: Project[] = [
     // no case study of its own: it is one of the Graphic T's, so it opens
     // the Apparel display with it selected
     href: "/projects/graphic-tees?collection=graphic-tees&garment=hardcore-mentality",
-    featured: true,
+    // Taken out of the homepage Selected Works (the Nike project has its
+    // place); kept, to bring back.
+    featured: false,
     // Homepage Selected Works only — the Apparel listing shows just Graphic T's.
     listedInCategory: false,
     order: 4,
+  },
+  {
+    slug: "nike",
+    title: "The Nike Project",
+    category: "creative-exploration",
+    summary: "An Air Jordan 1 redesign in a loud, Miami-inspired palette.",
+    // the pair photo, the same file the exploration itself shows
+    cover: { src: "/creative-exploration/nike/08-pair.webp", alt: "The redesigned Air Jordan 1 pair in hot pink, teal and black, on a dark ground streaked with pink and teal" },
+    // no case study of its own: it is the Creative Exploration page's first project
+    href: "/categories/creative-exploration",
+    featured: true,
+    // in Hardcore Mentality's place among the homepage Selected Works
+    featuredOrder: 4,
+    // the Creative Exploration page lays its projects out itself
+    listedInCategory: false,
+    order: 13,
   },
   {
     slug: "boyzclub",
