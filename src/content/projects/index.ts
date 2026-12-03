@@ -104,15 +104,17 @@ export const projects: Project[] = [
     title: "Illustration Process",
     category: "creative-exploration",
     summary: "Three illustrations, from first sketch to finished piece.",
-    // a page of the project without its name (built by scripts/build-creative-illustration-process.mjs)
+    // the supplied cover (Cover.png: the Swimmin piece, portrait), shown whole or cropped by whatever shows it
     cover: {
       src: "/creative-exploration/illustration-process/cover.webp",
-      alt: "A phone showing the Swimmin illustration half painted, beside the finished piece, on a dark crumpled-plastic texture",
+      alt: "Swimmin: a black-haired figure with a white halo looking over a shoulder, goldfish round the head, an orange graffiti tag above, on blue",
     },
-    // its portrait tile in the listing: the same pair side by side (same script)
+    // its 3:4 tile in the listing: the same picture from near its top, so the tag and the face are both in
     categoryThumbnail: {
-      src: "/creative-exploration/illustration-process/tile.webp",
-      alt: "A phone showing the Swimmin illustration half painted, beside the finished piece, on a dark crumpled-plastic texture",
+      src: "/creative-exploration/illustration-process/cover.webp",
+      alt: "Swimmin: a black-haired figure with a white halo looking over a shoulder, goldfish round the head, an orange graffiti tag above, on blue",
+      desktopObjectPosition: "50% 10%",
+      mobileObjectPosition: "50% 10%",
     },
     featured: false,
     // second in the Creative Exploration listing
