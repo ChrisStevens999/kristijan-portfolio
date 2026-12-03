@@ -5,10 +5,11 @@ import { illustrationProcess } from "@/content/creative-exploration";
 
 /**
  * Illustration Process (its own page, /projects/illustration-process), from
- * the supplied boards: one page per piece on the
- * dark crumpled-plastic texture, each with the piece's name bottom left, a
- * phone in the middle with the drawing being made on its screen, and the
- * finished illustration on the right.
+ * the supplied boards: an opening page, "THE PROCESS" alone on the dark
+ * crumpled-plastic texture, then one page per piece on the same texture,
+ * each with the piece's name bottom left, a phone in the middle with the
+ * drawing being made on its screen, and the finished illustration on the
+ * right.
  *
  * On a wide screen (lg up) each page is the board itself, 16:9, as wide as
  * the screen but never taller than it, and everything is placed and sized
@@ -48,13 +49,23 @@ const CAPTION = "mt-[1.4cqw] text-[3.5cqw] lg:mt-[-0.082cqw] lg:text-[1.453cqw]"
 const STACKED = "w-[min(80cqw,44svh)]";
 
 export function IllustrationProcess() {
-  const { title, caption, background, phoneMask, pieces } = illustrationProcess;
+  const { title, opening, caption, background, phoneMask, pieces } = illustrationProcess;
   const mask = `url("${phoneMask}")`;
   return (
     <section aria-labelledby="illustration-process-title" className="bg-[#000]">
       <h1 id="illustration-process-title" className="sr-only">
         {title}
       </h1>
+
+      {/* the opening page (Process Cover.png): the words alone, dead centre of the texture, in the names' lettering.
+          The texture is upside down here, so its foot meets the first piece's head (see above). */}
+      <div className="relative overflow-hidden">
+        <Image src={background} alt="" aria-hidden fill priority sizes="100vw" quality={95} className="-scale-y-100 object-cover" />
+        <div className={`relative mx-auto flex min-h-[70svh] items-center justify-center [container-type:inline-size] lg:min-h-0 ${BOARD}`}>
+          {/* nudged so the capitals, not the line's box, are centred: up by the line's lean below its middle, and right by the last letter's unused tightening */}
+          <p className={`font-accent relative top-[-0.0375em] mr-[-0.037em] leading-none font-bold tracking-[-0.037em] whitespace-nowrap text-white uppercase ${NAME}`}>{opening}</p>
+        </div>
+      </div>
 
       {pieces.map((piece, i) => (
         <article key={piece.slug} className="relative overflow-hidden">

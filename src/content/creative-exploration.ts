@@ -88,6 +88,8 @@ const piece = (slug: string, title: string, filmAlt: string, artAlt: string): Pr
 
 export const illustrationProcess = {
   title: "Illustration Process",
+  /** the opening page's words (Process Cover.png) */
+  opening: "The Process",
   /** under each piece's name */
   caption: "Process of illustration",
   /** the dark crumpled-plastic texture behind every page */
