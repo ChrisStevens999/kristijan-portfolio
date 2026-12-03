@@ -3,8 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { CreativeExplorationPage } from "@/components/categories/CreativeExplorationPage";
-import { IllustrationCategoryPage } from "@/components/categories/IllustrationCategoryPage";
+import { CategoryProjectsGrid } from "@/components/categories/CategoryProjectsGrid";
 import { getAllCategories, getCategoryBySlug, getProjectsByCategory } from "@/lib/content";
 
 export function generateStaticParams() {
@@ -48,15 +47,15 @@ export default async function CategoryPage({
 
   const categoryProjects = getProjectsByCategory(slug);
 
-  // Illustration has its own designed look (see the reference board) —
-  // every other category keeps this original minimal listing until its
-  // own look is designed too.
+  // Illustration has its own designed look (see the reference board), and
+  // Creative Exploration the same grid on black, on request — every other
+  // category keeps this original minimal listing until its own look is
+  // designed too.
   if (slug === "illustration") {
-    return <IllustrationCategoryPage category={category} projects={categoryProjects} />;
+    return <CategoryProjectsGrid category={category} projects={categoryProjects} />;
   }
-  // one page of personal projects, laid out on the page itself
   if (slug === "creative-exploration") {
-    return <CreativeExplorationPage category={category} />;
+    return <CategoryProjectsGrid category={category} projects={categoryProjects} tone="dark" />;
   }
 
   // Minimal generic listing: large cover + short introduction per project,

@@ -5,7 +5,8 @@ import { LoopingVideo } from "@/components/ui/LoopingVideo";
 import { nike, type Still } from "@/content/creative-exploration";
 
 /**
- * The Nike Air Jordan 1 redesign, from the supplied board: one gapless
+ * The Nike project (its own page, /projects/nike): the Air Jordan 1
+ * redesign, from the supplied board: one gapless
  * mosaic in a column, top to bottom:
  *
  *  - the pair on their box, full width;
@@ -44,9 +45,9 @@ function Photo({ still, sizes }: { still: Still; sizes: string }) {
 export function NikeExploration() {
   return (
     <section aria-labelledby="nike-title" className="bg-[#000]">
-      <h2 id="nike-title" className="sr-only">
+      <h1 id="nike-title" className="sr-only">
         {nike.title}
-      </h2>
+      </h1>
 
       <div className={COLUMN}>
         <Image src={nike.box.src} width={nike.box.width} height={nike.box.height} alt={nike.box.alt} sizes={FULL} priority className="block h-auto w-full" />

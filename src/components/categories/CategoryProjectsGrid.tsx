@@ -4,28 +4,38 @@ import Link from "next/link";
 import type { Category, Project } from "@/content/types";
 
 /**
- * "PROJECTS" grid look for the Illustration category listing, matching the
- * supplied reference exactly: off-white ground, black type, red accents
- * (the site's existing 3-color system) — a big black category heading
- * top-left, a small red personal mark top-right, then one portrait tile per
- * project (red "Project N" kicker, bold black title, bold black two-line
- * summary underneath).
+ * The "PROJECTS" grid look for a category's listing, from the reference
+ * supplied for Illustration: a big category heading top-left, a small red
+ * personal mark top-right, then one portrait tile per project (red
+ * "Project N" kicker, bold title, bold two-line summary underneath).
  *
- * Illustration-only for now — the other categories keep the original
- * minimal listing (see [slug]/page.tsx) until their own look is designed.
- * If/when more categories get this same treatment, promote this back to a
- * generic component (it already takes `category`/`projects` as props, not
- * anything Illustration-specific) rather than duplicating it.
+ * Two tones of the same layout:
+ *  - "light" (Illustration, as the reference): off-white ground, black type,
+ *    the site's red;
+ *  - "dark" (Creative Exploration, on request): pure black ground, off-white
+ *    type, and the homepage's brighter red, which the site's own deep red is
+ *    too dark to read in on black.
+ *
+ * The other categories keep the original minimal listing (see
+ * [slug]/page.tsx) until their own look is designed.
  */
-export function IllustrationCategoryPage({
+const TONES = {
+  light: { page: "bg-off-white text-black", accent: "text-red" },
+  dark: { page: "bg-[#000] text-off-white", accent: "text-[#fc2d2d]" },
+};
+
+export function CategoryProjectsGrid({
   category,
   projects,
+  tone = "light",
 }: {
   category: Category;
   projects: Project[];
+  tone?: keyof typeof TONES;
 }) {
+  const { page, accent } = TONES[tone];
   return (
-    <main className="flex min-h-screen flex-col bg-off-white text-black">
+    <main className={`flex min-h-screen flex-col ${page}`}>
       <div className="flex items-start justify-between gap-6 px-6 pt-32 pb-16 sm:px-10 lg:px-16">
         {/* sized to the viewport on phones, so the title and the name mark
             beside it always fit the width */}
@@ -34,7 +44,7 @@ export function IllustrationCategoryPage({
         </h1>
         <Link
           href="/"
-          className="font-sans text-red shrink-0 text-right text-xs leading-tight font-bold uppercase sm:text-sm"
+          className={`font-sans ${accent} shrink-0 text-right text-xs leading-tight font-bold uppercase sm:text-sm`}
         >
           Chris
           <br />
@@ -74,7 +84,7 @@ export function IllustrationCategoryPage({
                   className="hidden object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03] sm:block"
                 />
               </div>
-              <p className="font-accent text-red mt-6 text-sm font-bold uppercase">
+              <p className={`font-accent ${accent} mt-6 text-sm font-bold uppercase`}>
                 Project {index + 1}
               </p>
               <h2 className="font-sans mt-1 text-xl font-bold uppercase sm:text-2xl">

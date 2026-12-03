@@ -1,5 +1,5 @@
 /**
- * Illustration Process (Creative Exploration page): what the page ships.
+ * Illustration Process (a Creative Exploration project): what its page ships.
  *
  * Each of the three pieces is a board "page": its name, a phone with the
  * drawing being made on its screen, and the finished illustration.
@@ -24,7 +24,14 @@
  *    them (each is set a little larger than its frame there; the crops were
  *    fitted to the board), at most 1280 wide.
  *
- *   node scripts/build-creative-illustration-process.mjs [folder-with-the-films]
+ * And cover.webp, the project's cover in the Creative Exploration listing
+ * and when its link is shared: a page of the project without its name (the
+ * listing sets its own title there), 2560 x 1440: the texture, the phone
+ * part-way through a drawing (COVER) and that piece finished. And
+ * tile.webp, its portrait tile in the listing's grid (3:4): the same pair
+ * side by side on the texture.
+ *
+ *   node scripts/build-creative-illustration-process.mjs [folder-with-the-films] [--stills]
  */
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -39,7 +46,10 @@ const require = createRequire(import.meta.url);
 const ffmpeg = require("ffmpeg-static");
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const FILMS = process.argv[2] ?? path.join(os.homedir(), "Desktop", "Creative Ex", "Nike");
+const args = process.argv.slice(2);
+/** --stills: everything but the films' encodes (they take a couple of minutes) */
+const STILLS_ONLY = args.includes("--stills");
+const FILMS = args.find((a) => !a.startsWith("--")) ?? path.join(os.homedir(), "Desktop", "Creative Ex", "Nike");
 const SRC = path.join(root, "assets/projects/creative-exploration/illustration-process");
 const OUT = path.join(root, "public/creative-exploration/illustration-process");
 
@@ -57,6 +67,17 @@ const PIECES = {
   swimmin: { film: "Swimmin/Swimmin.mp4", art: "swimmin.png", crop: { left: 0.0357, top: 0.0157, width: 0.9524 } },
   "seeing-red": { film: "Red/Red.mp4", art: "seeing-red.jpg", crop: { left: 0.0345, top: 0.0419, width: 0.9195 } },
 };
+
+/** the cover: which piece, and how far into its film (seconds) the phone is caught */
+const COVER = { piece: "swimmin", at: "10", width: 2560, height: 1440 };
+/** the listing's portrait tile (3:4): the same pair, each this wide, this far apart */
+const TILE = { width: 1200, height: 1600, each: 500, gap: 60 };
+/**
+ * Where the phone (the film's crop) and the illustration's frame stand on a
+ * page, as shares of its width and height (measured off the boards; kept in
+ * step with IllustrationProcess.tsx, which lays the page out).
+ */
+const ON_PAGE = { phone: { left: 0.37156, top: 0.04064, width: 0.25688 }, art: { left: 0.67891, top: 0.0412, width: 0.29141 } };
 
 const kb = (f) => `${(fs.statSync(f).size / 1024).toFixed(0)} KB`;
 const run = (args) => execFileSync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: "inherit" });
@@ -135,8 +156,55 @@ for (const [piece, { art, crop }] of Object.entries(PIECES)) {
   console.log(`${"phone-mask.webp".padEnd(26)} ${FILM.w}x${FILM.h}  ${kb(dest)}  (${(share * 100).toFixed(1)}% phone)`);
 }
 
-// --- the films ---------------------------------------------------------------------------
-for (const [piece, { film }] of Object.entries(PIECES)) {
+// --- the cover and the listing's tile ------------------------------------------------------
+{
+  const frame = path.join(os.tmpdir(), `illustration-process-cover-${process.pid}.png`);
+  run(["-ss", COVER.at, "-i", path.join(FILMS, PIECES[COVER.piece].film), "-frames:v", "1", "-vf", cropFilter, frame]);
+  /** the texture W x H with the phone (cut out of its black, as on the page) and the finished piece at their boxes */
+  const compose = async (name, W, H, phone, art) => {
+    const mask = await sharp(path.join(OUT, "phone-mask.webp")).resize(phone.width, phone.height, { fit: "fill" }).png().toBuffer();
+    const cut = await sharp(frame).resize(phone.width, phone.height, { fit: "fill", kernel: "lanczos3" }).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+    const finished = await sharp(path.join(OUT, `${COVER.piece}.webp`)).resize(art.width, art.height, { fit: "cover" }).png().toBuffer();
+    const dest = path.join(OUT, name);
+    await sharp(path.join(SRC, "background.png"))
+      .resize(W, H, { fit: "cover" })
+      .composite([
+        { input: cut, left: phone.left, top: phone.top },
+        { input: finished, left: art.left, top: art.top },
+      ])
+      .webp({ quality: 88, effort: 6 })
+      .toFile(dest);
+    console.log(`${name.padEnd(26)} ${W}x${H}  ${kb(dest)}`);
+  };
+
+  // the cover: a page, as the page lays it out
+  {
+    const { width: W, height: H } = COVER;
+    const box = (share, aspect) => {
+      const width = Math.round(share.width * W);
+      return { left: Math.round(share.left * W), top: Math.round(share.top * H), width, height: Math.round(width / aspect) };
+    };
+    await compose("cover.webp", W, H, box(ON_PAGE.phone, PHONE.w / PHONE.h), box(ON_PAGE.art, ART_FRAME));
+  }
+  // the tile: the pair side by side, centred
+  {
+    const { width: W, height: H, each, gap } = TILE;
+    const phoneH = Math.round((each * PHONE.h) / PHONE.w);
+    const artH = Math.round(each / ART_FRAME);
+    const left = Math.round((W - 2 * each - gap) / 2);
+    await compose(
+      "tile.webp",
+      W,
+      H,
+      { left, top: Math.round((H - phoneH) / 2), width: each, height: phoneH },
+      { left: left + each + gap, top: Math.round((H - artH) / 2), width: each, height: artH },
+    );
+  }
+  fs.rmSync(frame);
+}
+
+// --- the films (skipped with --stills) -------------------------------------------------------
+for (const [piece, { film }] of STILLS_ONLY ? [] : Object.entries(PIECES)) {
   const src = path.join(FILMS, film);
   const dest = path.join(OUT, `${piece}.mp4`);
   run([

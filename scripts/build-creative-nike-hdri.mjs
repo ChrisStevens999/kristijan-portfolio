@@ -1,5 +1,5 @@
 /**
- * The studio light for the Nike shoe in 3D (Creative Exploration hero): a
+ * The studio light for the Nike shoe in 3D (the Nike project, Creative Exploration): a
  * web-sized copy of an HDRI panorama.
  *
  * Source: wooden_studio_08_24k.hdr on the Desktop (Creative Ex folder),

@@ -1,5 +1,5 @@
 /**
- * The Nike Air Jordan 1 exploration (Creative Exploration page): what the
+ * The Nike Air Jordan 1 project (Creative Exploration): what the
  * page ships, from the masters in assets/projects/creative-exploration/nike/.
  *
  *  - film.mp4 (2160x3840 H.264 at ~20 Mb/s, 10 s, with an unused audio

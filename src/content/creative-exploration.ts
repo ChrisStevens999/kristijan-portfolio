@@ -1,9 +1,9 @@
 /**
- * The Creative Exploration page: personal projects and interests, all on one
- * page, one after another (no listing, no project pages). The first is the
- * Nike Air Jordan 1 redesign, laid out from the supplied board (Nike Project
- * Preview.png): a mosaic of stills and the film, with the shoe in 3D near
- * the end. The second is Illustration Process (see illustrationProcess).
+ * Creative Exploration: personal projects and interests, each on a page of
+ * its own (see content/projects for their entries in the listing). The first
+ * is the Nike Air Jordan 1 redesign, laid out from the supplied board (Nike
+ * Project Preview.png): a mosaic of stills and the film, with the shoe in 3D.
+ * The second is Illustration Process (see illustrationProcess).
  *
  * The Nike files are built by scripts/build-creative-nike.mjs.
  */
@@ -14,7 +14,7 @@ export type Still = { src: string; width: number; height: number; alt: string };
 const still = (name: string, width: number, height: number, alt: string): Still => ({ src: `${DIR}/${name}.webp`, width, height, alt });
 
 export const nike = {
-  title: "Air Jordan 1, Miami",
+  title: "The Nike Project: Air Jordan 1, Miami",
   /** the shoe in 3D, near the end (built by scripts/build-creative-nike-shoe.mjs; the path lives in ShoeScene) */
   model: {
     alt: "The redesigned Air Jordan 1 in 3D, hot pink, teal and black, turning slowly in the dark; drag to turn it",

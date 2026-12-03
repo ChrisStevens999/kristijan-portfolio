@@ -4,6 +4,9 @@ import { notFound, redirect } from "next/navigation";
 import { BoyzClubCaseStudy } from "@/components/case-studies/BoyzClubCaseStudy";
 import { DamagedGoodsCaseStudy } from "@/components/case-studies/DamagedGoodsCaseStudy";
 import { ApparelIntro } from "@/components/categories/ApparelIntro";
+import { CreativeProject } from "@/components/categories/creative-exploration/CreativeProject";
+import { IllustrationProcess } from "@/components/categories/creative-exploration/IllustrationProcess";
+import { NikeExploration } from "@/components/categories/creative-exploration/NikeExploration";
 import { GraphicTees } from "@/components/case-studies/graphic-tees/GraphicTees";
 import { SkateboardDesigns } from "@/components/case-studies/skateboard-designs/SkateboardDesigns";
 import { LogofolioCaseStudy } from "@/components/case-studies/LogofolioCaseStudy";
@@ -88,6 +91,22 @@ export default async function ProjectPage({
       >
         <GraphicTees category={category} nextProject={nextProject} />
       </ApparelIntro>
+    );
+  }
+
+  if (slug === "nike") {
+    return (
+      <CreativeProject category={category} nextProject={nextProject}>
+        <NikeExploration />
+      </CreativeProject>
+    );
+  }
+
+  if (slug === "illustration-process") {
+    return (
+      <CreativeProject category={category} nextProject={nextProject}>
+        <IllustrationProcess />
+      </CreativeProject>
     );
   }
 

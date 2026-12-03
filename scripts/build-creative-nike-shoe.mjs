@@ -1,5 +1,5 @@
 /**
- * Web copy of the Nike Air Jordan 1 model for the Creative Exploration hero.
+ * Web copy of the Nike Air Jordan 1 model for the Nike project (Creative Exploration).
  *
  * Source: assets/projects/creative-exploration/nike/shoe.glb (5.6 MB): one
  * mesh of 540k Draco-compressed triangles, one material with three 4096²

@@ -4,7 +4,8 @@ import { LoopingVideo } from "@/components/ui/LoopingVideo";
 import { illustrationProcess } from "@/content/creative-exploration";
 
 /**
- * Illustration Process, from the supplied boards: one page per piece on the
+ * Illustration Process (its own page, /projects/illustration-process), from
+ * the supplied boards: one page per piece on the
  * dark crumpled-plastic texture, each with the piece's name bottom left, a
  * phone in the middle with the drawing being made on its screen, and the
  * finished illustration on the right.
@@ -51,9 +52,9 @@ export function IllustrationProcess() {
   const mask = `url("${phoneMask}")`;
   return (
     <section aria-labelledby="illustration-process-title" className="bg-[#000]">
-      <h2 id="illustration-process-title" className="sr-only">
+      <h1 id="illustration-process-title" className="sr-only">
         {title}
-      </h2>
+      </h1>
 
       {pieces.map((piece, i) => (
         <article key={piece.slug} className="relative overflow-hidden">
@@ -61,10 +62,10 @@ export function IllustrationProcess() {
 
           <div className={`relative mx-auto flex flex-col items-center gap-[7cqw] px-[6cqw] py-[12cqw] [container-type:inline-size] lg:block lg:p-0 ${BOARD}`}>
             {/* stacked, the name starts on the phone's left edge */}
-            <h3 className={`font-accent leading-none text-white ${STACKED} lg:w-auto ${NAME_BLOCK}`}>
+            <h2 className={`font-accent leading-none text-white ${STACKED} lg:w-auto ${NAME_BLOCK}`}>
               <span className={`block font-bold tracking-[-0.037em] uppercase ${NAME}`}>{piece.title}</span>
               <span className={`block font-medium tracking-[-0.019em] ${CAPTION}`}>{caption}</span>
-            </h3>
+            </h2>
 
             <div className={`relative aspect-[1636/3296] ${STACKED} lg:absolute ${PHONE}`}>
               <LoopingVideo

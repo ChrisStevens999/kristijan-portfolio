@@ -83,17 +83,40 @@ export const projects: Project[] = [
     slug: "nike",
     title: "The Nike Project",
     category: "creative-exploration",
-    summary: "An Air Jordan 1 redesign in a loud, Miami-inspired palette.",
-    // the pair photo, the same file the exploration itself shows
+    summary: "An Air Jordan 1 redesign in a loud Miami palette.",
+    // the pair photo, the same file the project itself shows
     cover: { src: "/creative-exploration/nike/08-pair.webp", alt: "The redesigned Air Jordan 1 pair in hot pink, teal and black, on a dark ground streaked with pink and teal" },
-    // no case study of its own: it is the Creative Exploration page's first project
-    href: "/categories/creative-exploration",
+    // its portrait tile in the Creative Exploration listing: the shoes on blue, cropped low so both stay in
+    categoryThumbnail: {
+      src: "/creative-exploration/nike/07-blue.webp",
+      alt: "A leg kicked up in the redesigned Jordans against crumpled plastic lit pink and blue, the other shoe planted on the floor",
+      desktopObjectPosition: "50% 75%",
+      mobileObjectPosition: "50% 75%",
+    },
     featured: true,
     // fourth of the homepage Selected Works
     featuredOrder: 4,
-    // the Creative Exploration page lays its projects out itself
-    listedInCategory: false,
+    // first in the Creative Exploration listing
     order: 13,
+  },
+  {
+    slug: "illustration-process",
+    title: "Illustration Process",
+    category: "creative-exploration",
+    summary: "Three illustrations, from first sketch to finished piece.",
+    // a page of the project without its name (built by scripts/build-creative-illustration-process.mjs)
+    cover: {
+      src: "/creative-exploration/illustration-process/cover.webp",
+      alt: "A phone showing the Swimmin illustration half painted, beside the finished piece, on a dark crumpled-plastic texture",
+    },
+    // its portrait tile in the listing: the same pair side by side (same script)
+    categoryThumbnail: {
+      src: "/creative-exploration/illustration-process/tile.webp",
+      alt: "A phone showing the Swimmin illustration half painted, beside the finished piece, on a dark crumpled-plastic texture",
+    },
+    featured: false,
+    // second in the Creative Exploration listing
+    order: 14,
   },
   {
     slug: "boyzclub",
@@ -234,6 +257,8 @@ export const projects: Project[] = [
     // a still of the showcase itself (captured from the page with ?still)
     cover: { src: cyclopsSculptureCover, alt: "A silver classical statue with a glowing red visor, lit from one side in the dark" },
     featured: false,
+    // taken off the Creative Exploration listing for now, on request; its page is kept, to bring it back
+    listedInCategory: false,
     order: 12,
   },
 ];
