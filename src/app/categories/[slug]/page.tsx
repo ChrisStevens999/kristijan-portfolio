@@ -56,7 +56,7 @@ export default async function CategoryPage({
   }
   // one page of personal projects, laid out on the page itself
   if (slug === "creative-exploration") {
-    return <CreativeExplorationPage category={category} projects={categoryProjects} />;
+    return <CreativeExplorationPage category={category} />;
   }
 
   // Minimal generic listing: large cover + short introduction per project,
